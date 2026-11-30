@@ -47,8 +47,8 @@
     left: var(--space-2);
     padding: 2px 8px;
     border-radius: var(--radius-pill);
-    background: rgba(17, 24, 39, 0.85);
-    color: #fbbf24;
+    background: rgba(17, 17, 17, 0.85);
+    color: var(--star);
     font-size: 0.75rem;
     font-weight: 700;
     line-height: 1.5;

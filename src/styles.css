@@ -79,7 +79,8 @@ h5 {
 }
 
 input {
-    background-color: #ccc;
+    background-color: var(--surface-2);
+    color: var(--text);
 }
 
 app-root {
@@ -90,6 +91,16 @@ app-root {
 
 .no-scroll {
     overflow: hidden !important;
+}
+
+/* Pas de flash gris au toucher sur mobile, et pas de délai de zoom au double-tap */
+a,
+button,
+select,
+summary,
+[role='button'] {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
 }
 
 /* Focus clavier visible partout (les composants peuvent le surcharger) */

@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, HostListener, OnDestroy, ViewChild } from '@angular/core';
 import { MovieListComponent } from './movie-list/movie-list.component';
 import { SearchBarComponent } from './search-bar/search-bar.component';
 import { ENHANCED_EXPERIENCE_STORAGE_KEY, hasEnhancedExperienceEnabled } from './user-preferences';
@@ -13,12 +13,15 @@ import { WebflixUrlService } from './webflix-url';
     templateUrl: './app.component.html',
     styleUrls: ['./app.component.css'],
 })
-export class AppComponent {
+export class AppComponent implements AfterViewInit, OnDestroy {
     title = 'ProjectJangu';
     isMenuOpen = false;
     activeMediaType: 'movie' | 'tv' = 'movie';
     areHiddenLinksUnlocked = hasEnhancedExperienceEnabled();
     activeView: 'catalog' | 'feedback' = 'catalog';
+
+    @ViewChild('appHeader') private appHeader?: ElementRef<HTMLElement>;
+    private headerObserver?: ResizeObserver;
 
     constructor(
         private elementRef: ElementRef<HTMLElement>,
@@ -27,6 +30,30 @@ export class AppComponent {
     ) {
         movixUrl.checkOfficialUrl();
         webflixUrl.checkOfficialUrl();
+    }
+
+    /**
+     * L'en-tête est fixe : sa hauteur change (filtres ouverts, page « avis » sans recherche,
+     * encoche en PWA). On la mesure et on la publie dans `--header-height`, que le CSS utilise
+     * pour décaler le contenu. Les valeurs en pixels du CSS ne servent plus que de secours.
+     */
+    ngAfterViewInit(): void {
+        const header = this.appHeader?.nativeElement;
+        if (!header || typeof ResizeObserver === 'undefined') return;
+
+        const publishHeight = () =>
+     this.elementRef.nativeElement.style.setProperty('--header-height', `${Math.ceil(header.getBoundingClientRect().height)}px`);
+        publishHeight();
+        this.headerObserver = new ResizeObserver(publishHeight);
+        // « border-box » : suit aussi les changements de marges intérieures de l'en-tête
+ // (changement de breakpoint, rotation), pas seulement ceux de son contenu.
+        this.headerObserver.observe(header, { box: 'border-box' });
+ // La police du titre peut modifier la hauteur après le premier affichage.
+ document.fonts?.ready.then(publishHeight);
+    }
+
+    ngOnDestroy(): void {
+        this.headerObserver?.disconnect();
     }
 
     toggleMenu(): void {

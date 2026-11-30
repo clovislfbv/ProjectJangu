@@ -256,6 +256,9 @@
 }
 
 .overview {
+    text-align: justify;
+    -webkit-hyphens: auto;
+    hyphens: auto;
     max-width: 72ch;
     margin: 0;
     line-height: 1.65;
@@ -263,6 +266,9 @@
 }
 
 .biography {
+    text-align: justify;
+    -webkit-hyphens: auto;
+    hyphens: auto;
     max-width: 72ch;
     margin: 0;
     line-height: 1.65;

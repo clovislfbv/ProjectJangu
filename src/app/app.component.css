@@ -20,7 +20,7 @@ body {
     flex: 1;
     overflow-x: clip;
     padding: 1rem;
-    margin-top: 150px;
+    margin-top: var(--header-height, 150px);
 }
 
 .header {
@@ -142,7 +142,7 @@ body {
     }
 
     .body {
-        margin-top: calc(150px + max(12px, env(safe-area-inset-top)));
+        margin-top: var(--header-height, calc(150px + max(12px, env(safe-area-inset-top))));
     }
 }
 
@@ -161,20 +161,26 @@ body {
 /* Mobile styles */
 @media (max-width: 768px) {
     .header {
-        min-height: 200px;
+        min-height: 0;
         padding: 1rem 0.5rem;
+    }
+
+    /* Ligne du burger : au moins aussi haute que le bouton, avec un vrai espace avant la recherche */
+    .header-top {
+        min-height: 2.75rem;
+        margin-bottom: 0.75rem;
     }
 
     .header h1 {
         font-size: 2rem;
  letter-spacing: 1px;
-        margin-bottom: 1rem;
+        margin-bottom: 0;
     }
 
     .body {
         flex: 1;
         padding: 0 0.25rem;
- margin-top: 220px;
+ margin-top: var(--header-height, 220px);
     }
 
     @media (display-mode: standalone) {
@@ -183,7 +189,7 @@ body {
         }
 
         .body {
-     margin-top: calc(205px + max(12px, env(safe-area-inset-top)));
+     margin-top: var(--header-height, calc(205px + max(12px, env(safe-area-inset-top))));
         }
     }
 }
@@ -193,10 +199,14 @@ body {
     .header {
         min-height: 150px;
         padding: 0.5rem 0.25rem;
+ min-height: 0;
     }
 
     .header h1 {
-        font-size: 1.7rem;
+        /* Marge de chaque côté : le titre ne passe jamais sous le bouton burger */
+        font-size: clamp(1.15rem, 6vw, 1.7rem);
+        padding-inline: 3.5rem;
+ margin-bottom: 0;
         letter-spacing: 0.8px;
     }
 
@@ -216,7 +226,7 @@ body {
 
     .body {
  padding: 0 0.1rem;
- margin-top: 170px;
+ margin-top: var(--header-height, 170px);
     }
 
     @media (display-mode: standalone) {
@@ -225,7 +235,7 @@ body {
  }
 
  .body {
-     margin-top: calc(155px + max(12px, env(safe-area-inset-top)));
+     margin-top: var(--header-height, calc(155px + max(12px, env(safe-area-inset-top))));
         }
     }
 }
