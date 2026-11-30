@@ -129,8 +129,10 @@ export class MovieDetailOverlayComponent implements OnChanges, OnInit, OnDestroy
 
     private preventBodyScrollOnIOS() {
         if (this.isIOSPhone()) {
-            // Prevent body scrolling on iOS phones using touch events
-            document.body.style.position = 'fixed';
+            // Le body n'est plus passé en `position: fixed` : sous iOS cela décalait la page et laissait
+     // une bande en bas de l'écran (l'overlay des séries ne le fait pas). La classe `no-scroll`
+     // et `overscroll-behavior: contain` sur le panneau suffisent à bloquer le défilement.
+            document.body.style.position = '';
         }
         // Always add the CSS class for general styling
         document.body.classList.add('no-scroll');
