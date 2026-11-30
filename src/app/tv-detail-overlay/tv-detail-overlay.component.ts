@@ -8,13 +8,14 @@ import { MovixUrlService } from '../movix-url';
 import { WebflixUrlService } from '../webflix-url';
 import { hasEnhancedExperienceEnabled } from '../user-preferences';
 import { Subscription } from 'rxjs';
+import { DialogA11yDirective } from '../dialog-a11y.directive';
 
 @Component({
     selector: 'app-tv-detail-overlay',
     standalone: true,
-    imports: [CommonModule, TvSeasonDetailOverlayComponent, ShareButtonComponent],
+    imports: [CommonModule, TvSeasonDetailOverlayComponent, ShareButtonComponent, DialogA11yDirective],
     templateUrl: './tv-detail-overlay.component.html',
-    styleUrls: ['./tv-detail-overlay.component.css'],
+    styleUrls: ['../overlay.shared.css', './tv-detail-overlay.component.css'],
 })
 export class TvDetailOverlayComponent implements OnChanges, OnDestroy {
     @Input() show!: TvShow;
@@ -29,6 +30,8 @@ export class TvDetailOverlayComponent implements OnChanges, OnDestroy {
     providers: WatchProvider[] = [];
     providerLink?: string;
     trailerUrl: SafeResourceUrl | null = null;
+    /** La vidéo n'est chargée (iframe) qu'après un clic sur « lecture ». */
+    trailerPlaying = false;
     recommendations: TvShow[] = [];
     recommendationsLoaded = false;
     isLoading = true;
@@ -59,6 +62,7 @@ export class TvDetailOverlayComponent implements OnChanges, OnDestroy {
         }
         if (!changes['show'] || !this.show?.id) return;
         this.isLoading = true;
+        this.trailerPlaying = false;
         document.body.classList.add('no-scroll');
         this.api.getTvShowDetails(this.show.id).subscribe({
             next: details => {
@@ -73,7 +77,7 @@ export class TvDetailOverlayComponent implements OnChanges, OnDestroy {
             const video = (response.results ?? []).find(item => item.site === 'YouTube' && item.type === 'Trailer')
                 ?? (response.results ?? []).find(item => item.site === 'YouTube');
             this.trailerUrl = video
-                ? this.sanitizer.bypassSecurityTrustResourceUrl(`https://www.youtube.com/embed/${video.key}`)
+                ? this.sanitizer.bypassSecurityTrustResourceUrl(`https://www.youtube-nocookie.com/embed/${video.key}?autoplay=1&rel=0`)
                 : null;
         });
         this.api.getTvWatchProviders(this.show.id).subscribe(result => {
@@ -148,4 +152,8 @@ export class TvDetailOverlayComponent implements OnChanges, OnDestroy {
     runtime(): string { return this.details?.episode_run_time?.[0] ? `${this.details.episode_run_time[0]} min / épisode` : 'Durée inconnue'; }
     releaseYear(firstAirDate: string | null | undefined): string { return firstAirDate?.slice(0, 4) || 'Date inconnue'; }
     get castIds(): number[] { return this.cast.map(actor => actor.id); }
+    /** Image de bannière : celle de la liste, ou celle des détails si elle est disponible. */
+    get backdropPath(): string | null {
+        return this.show?.backdrop_path || (this.details as { backdrop_path?: string | null } | null)?.backdrop_path || null;
+    }
 }

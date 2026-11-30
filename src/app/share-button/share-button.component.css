@@ -1,31 +1,36 @@
+/* Même apparence que le bouton « fermer » des overlays (voir overlay.shared.css) */
 .share-button {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 2rem;
-    height: 2rem;
-    padding: .2rem;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
     border: 0;
-    background: transparent;
-    color: #f0f0f0;
+    border-radius: 50%;
+    background: rgba(17, 17, 17, 0.7);
+    color: var(--text, #f3f4f6);
     cursor: pointer;
-    transition: color .2s ease, transform .2s ease;
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    transition:
+        background-color var(--transition, 180ms ease),
+        color var(--transition, 180ms ease);
 }
 
 .share-button:hover,
 .share-button:focus-visible {
-    color: #ffd54f;
-    transform: scale(1.08);
-    outline: none;
+    background: rgba(0, 0, 0, 0.9);
+    color: var(--accent, #38bdf8);
 }
 
 .share-button svg {
-    width: 1.55rem;
-    height: 1.55rem;
+    width: 1.25rem;
+    height: 1.25rem;
     overflow: visible;
     fill: none;
     stroke: currentColor;
-    stroke-width: 1.8;
+    stroke-width: 1.9;
     stroke-linecap: round;
     stroke-linejoin: round;
 }
@@ -37,16 +42,8 @@
 
 @media (max-width: 768px) {
     .share-button {
-        width: 2.75rem;
+ width: 2.75rem;
         height: 2.75rem;
-        padding: .55rem;
-        border-radius: 50%;
-        background: #2d2d2d;
-    }
-
-    .share-button svg {
-        width: 1.5rem;
-        height: 1.5rem;
     }
 }
 

@@ -2,9 +2,17 @@ import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, ViewChild } fr
 import { CommonModule, NgFor, NgIf } from '@angular/common';
 import { MovieComponent } from '../movie/movie.component';
 import { MovieDetailOverlayComponent } from '../movie-detail-overlay/movie-detail-overlay.component';
-import { ApiCallService, DiscoverMovieResponse, EXCLUDED_TV_GENRE_IDS, Movie, PersonSearchResult, PopularTvResponse, TvShow } from '../api-call.service';
+import {
+    ApiCallService,
+    DiscoverMovieResponse,
+    EXCLUDED_TV_GENRE_IDS,
+    Movie,
+    PersonSearchResult,
+    PopularTvResponse,
+    TvShow,
+} from '../api-call.service';
 import { map, switchMap } from 'rxjs/operators';
-import { Observable, of } from 'rxjs';
+import { Observable, forkJoin, of } from 'rxjs';
 import { Subscription } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
 import { PersonDetailOverlayComponent } from '../person-detail-overlay/person-detail-overlay.component';
@@ -24,7 +32,15 @@ type MovieListView = 'now-playing' | 'popular' | 'upcoming' | 'popular-tv';
 @Component({
     selector: 'app-movie-list',
     standalone: true,
-    imports: [CommonModule, NgFor, NgIf, MovieComponent, MovieDetailOverlayComponent, PersonDetailOverlayComponent, TvDetailOverlayComponent],
+    imports: [
+        CommonModule,
+        NgFor,
+        NgIf,
+        MovieComponent,
+        MovieDetailOverlayComponent,
+        PersonDetailOverlayComponent,
+        TvDetailOverlayComponent,
+    ],
     templateUrl: './movie-list.component.html',
     styleUrls: ['./movie-list.component.css'],
 })
@@ -48,17 +64,21 @@ export class MovieListComponent implements OnInit, AfterViewInit, OnDestroy {
     private currentView: MovieListView = 'now-playing';
     private activeMediaType: 'movie' | 'tv' = 'movie';
     private criteria: MovieListCriteria = {
-        query: '', alphabetic: 'popularity.desc', year: '', genre: '', country: '',
+        query: '',
+        alphabetic: 'popularity.desc',
+        year: '',
+        genre: '',
+        country: '',
     };
 
     constructor(
         private api_call: ApiCallService,
         private route: ActivatedRoute,
-        private router: Router,
+        private router: Router
     ) {}
 
     private excludeAdultMovies(movies: Movie[]): Movie[] {
-        return (movies || []).filter(movie => !movie.adult);
+        return (movies || []).filter((movie) => !movie.adult);
     }
 
     private removeDuplicateMovies(movies: Movie[]): Movie[] {
@@ -74,12 +94,24 @@ export class MovieListComponent implements OnInit, AfterViewInit, OnDestroy {
         return this.removeDuplicateMovies(this.excludeAdultMovies(movies));
     }
 
-    private filterResponsePage(res: DiscoverMovieResponse, isDefaultView: boolean): Observable<DiscoverMovieResponse> {
-        return this.api_call.excludeEroticMovies(res.results ?? []).pipe(
-            switchMap(results => isDefaultView
-                ? this.api_call.excludeMoviesShorterThan(results, 50)
-                : [results]),
-            map(results => ({ ...res, results })),
+    private filterResponsePage(
+        res: DiscoverMovieResponse,
+        isDefaultView: boolean
+    ): Observable<DiscoverMovieResponse> {
+        // Les deux filtres sont indépendants : on les lance en parallèle (et non l'un après l'autre)
+        // pour que la page s'affiche plus vite. Le résultat est identique.
+        const movies = res.results ?? [];
+        return forkJoin([
+            this.api_call.excludeEroticMovies(movies),
+            isDefaultView ? this.api_call.excludeMoviesShorterThan(movies, 50) : of(movies),
+        ]).pipe(
+            map(([notErotic, longEnough]) => {
+                const longEnoughIds = new Set(longEnough.map((movie) => movie.id));
+                return {
+                    ...res,
+                    results: notErotic.filter((movie) => longEnoughIds.has(movie.id)),
+                };
+            })
         );
     }
 
@@ -90,12 +122,16 @@ export class MovieListComponent implements OnInit, AfterViewInit, OnDestroy {
             const rawSeasonNumber = params.get('season');
             const rawActorId = params.get('actor');
             const actorId = Number(rawActorId);
-            this.selectedPersonId = rawActorId && Number.isInteger(actorId) && actorId > 0 ? actorId : null;
+            this.selectedPersonId =
+                rawActorId && Number.isInteger(actorId) && actorId > 0 ? actorId : null;
             const seasonNumber = Number(rawSeasonNumber);
-            this.selectedSeasonNumber = rawTvId && rawSeasonNumber !== null
-                && Number.isInteger(seasonNumber) && seasonNumber >= 0
-                ? seasonNumber
-                : null;
+            this.selectedSeasonNumber =
+                rawTvId &&
+                rawSeasonNumber !== null &&
+                Number.isInteger(seasonNumber) &&
+                seasonNumber >= 0
+                    ? seasonNumber
+                    : null;
 
             if (!rawTvId) {
                 this.selectedTvShow = null;
@@ -105,12 +141,12 @@ export class MovieListComponent implements OnInit, AfterViewInit, OnDestroy {
                 if (!Number.isInteger(tvId) || tvId <= 0) {
                     this.closeTvShow();
                 } else if (this.selectedTvShow?.id !== tvId) {
-                    const loadedShow = this.tvShows.find(show => show.id === tvId);
+                    const loadedShow = this.tvShows.find((show) => show.id === tvId);
                     if (loadedShow) {
                         this.selectedTvShow = loadedShow;
                     } else {
                         this.api_call.getTvShowById(tvId).subscribe({
-                            next: show => this.selectedTvShow = show,
+                            next: (show) => (this.selectedTvShow = show),
                             error: () => this.closeTvShow(),
                         });
                     }
@@ -137,14 +173,14 @@ export class MovieListComponent implements OnInit, AfterViewInit, OnDestroy {
             // and streaming content are recreated.
             if (this.selectedMovie?.id === movieId) return;
 
-            const loadedMovie = this.movies.find(movie => movie.id === movieId);
+            const loadedMovie = this.movies.find((movie) => movie.id === movieId);
             if (loadedMovie) {
                 this.selectedMovie = loadedMovie;
                 return;
             }
 
             this.api_call.getMovieById(movieId).subscribe({
-                next: movie => this.selectedMovie = movie,
+                next: (movie) => (this.selectedMovie = movie),
                 error: () => this.closeMovie(),
             });
         });
@@ -153,10 +189,26 @@ export class MovieListComponent implements OnInit, AfterViewInit, OnDestroy {
 
     ngAfterViewInit(): void {
         if (typeof IntersectionObserver === 'undefined' || !this.scrollSentinel) return;
-        this.observer = new IntersectionObserver(([entry]) => {
-            if (entry.isIntersecting) this.loadNextPage();
-        }, { rootMargin: '400px 0px' });
+        this.observer = new IntersectionObserver(
+            ([entry]) => {
+                if (entry.isIntersecting) this.loadNextPage();
+                // Marge large : la page suivante est demandée bien avant d'arriver en bas de la liste.
+            },
+            { rootMargin: '1200px 0px' }
+        );
         this.observer.observe(this.scrollSentinel.nativeElement);
+    }
+
+    /**
+     * Relance l'observation du repère de fin de liste. Sans cela, si le repère est déjà dans la
+     * zone de préchargement quand une page finit de charger, aucun nouvel évènement n'est émis
+     * et la page suivante ne serait demandée qu'au prochain défilement.
+     */
+    private recheckSentinel(): void {
+        const sentinel = this.scrollSentinel?.nativeElement;
+        if (!this.observer || !sentinel) return;
+        this.observer.unobserve(sentinel);
+        this.observer.observe(sentinel);
     }
 
     ngOnDestroy(): void {
@@ -182,21 +234,20 @@ export class MovieListComponent implements OnInit, AfterViewInit, OnDestroy {
         const page = this.currentPage + 1;
         const { query, alphabetic, year, genre, country } = this.criteria;
         const trimmedQuery = query.trim().toLowerCase();
-        const isDefaultView = !trimmedQuery
-            && !year
-            && !genre
-            && !country
-            && alphabetic === 'popularity.desc';
+        const isDefaultView =
+            !trimmedQuery && !year && !genre && !country && alphabetic === 'popularity.desc';
         this.isLoading = true;
         this.loadError = null;
         if (this.currentView === 'popular-tv') {
             this.isLoading = true;
-            const hasTvFilters = Boolean(trimmedQuery || year || genre || country || alphabetic !== 'popularity.desc');
+            const hasTvFilters = Boolean(
+                trimmedQuery || year || genre || country || alphabetic !== 'popularity.desc'
+            );
             const tvRequest = trimmedQuery
                 ? this.api_call.searchTvShows(query, year, page)
                 : hasTvFilters
-                    ? this.api_call.discoverTvShows(alphabetic, year, genre, country, page)
-                    : this.api_call.getPopularTvShows(page);
+                  ? this.api_call.discoverTvShows(alphabetic, year, genre, country, page)
+                  : this.api_call.getPopularTvShows(page);
             tvRequest.subscribe({
                 next: (res: PopularTvResponse) => {
                     if (generation !== this.requestGeneration) return;
@@ -204,24 +255,35 @@ export class MovieListComponent implements OnInit, AfterViewInit, OnDestroy {
                     // An explicit title search must be able to find any requested show.
                     let scriptedShows = trimmedQuery
                         ? (res.results ?? [])
-                        : (res.results ?? []).filter(show =>
-                            !show.genre_ids?.some(genreId => EXCLUDED_TV_GENRE_IDS.has(genreId))
-                        );
+                        : (res.results ?? []).filter(
+                              (show) =>
+                                  !show.genre_ids?.some((genreId) =>
+                                      EXCLUDED_TV_GENRE_IDS.has(genreId)
+                                  )
+                          );
                     if (trimmedQuery && genre) {
-                        scriptedShows = scriptedShows.filter(show => show.genre_ids.includes(Number(genre)));
+                        scriptedShows = scriptedShows.filter((show) =>
+                            show.genre_ids.includes(Number(genre))
+                        );
                     }
                     if (trimmedQuery && country) {
-                        scriptedShows = scriptedShows.filter(show => show.origin_country?.includes(country));
+                        scriptedShows = scriptedShows.filter((show) =>
+                            show.origin_country?.includes(country)
+                        );
                     }
                     if (trimmedQuery && alphabetic !== 'popularity.desc') {
-                        scriptedShows.sort((a, b) => alphabetic === 'title.asc'
-                            ? a.name.localeCompare(b.name)
-                            : b.name.localeCompare(a.name));
+                        scriptedShows.sort((a, b) =>
+                            alphabetic === 'title.asc'
+                                ? a.name.localeCompare(b.name)
+                                : b.name.localeCompare(a.name)
+                        );
                     }
-                    this.tvShows = [...this.tvShows, ...scriptedShows]
-                        .filter((show, index, all) => all.findIndex(item => item.id === show.id) === index);
+                    this.tvShows = [...this.tvShows, ...scriptedShows].filter(
+                        (show, index, all) => all.findIndex((item) => item.id === show.id) === index
+                    );
                     this.currentPage = res.page || page;
                     this.totalPages = Math.max(this.currentPage, res.total_pages || 1);
+                    this.recheckSentinel();
                     this.isLoading = false;
                 },
                 error: () => {
@@ -232,63 +294,78 @@ export class MovieListComponent implements OnInit, AfterViewInit, OnDestroy {
             return;
         }
         const isUpcomingView = this.currentView === 'upcoming' && isDefaultView;
-        const request = this.currentView === 'popular' && isDefaultView
-            ? this.api_call.getPopularMovies(page)
-            : isUpcomingView
-                ? this.api_call.getUpcomingMovies(page)
-            : country
-            ? this.api_call.DiscoverMovies(alphabetic, year, genre, country, page)
-            : trimmedQuery
-                ? this.api_call.SearchMovies(query, year, '', page)
-                : this.api_call.DiscoverMovies(alphabetic, year, genre, '', page);
+        const request =
+            this.currentView === 'popular' && isDefaultView
+                ? this.api_call.getPopularMovies(page)
+                : isUpcomingView
+                  ? this.api_call.getUpcomingMovies(page)
+                  : country
+                    ? this.api_call.DiscoverMovies(alphabetic, year, genre, country, page)
+                    : trimmedQuery
+                      ? this.api_call.SearchMovies(query, year, '', page)
+                      : this.api_call.DiscoverMovies(alphabetic, year, genre, '', page);
 
-        request.pipe(
-            // Every API page goes through the same content filter before it is appended,
-            // except the upcoming test view, which intentionally displays TMDB's
-            // raw result set so its advertised total can be verified.
-            switchMap((res: DiscoverMovieResponse) => isUpcomingView
-                ? of(res)
-                : this.filterResponsePage(res, isDefaultView)),
-        ).subscribe({
-            next: (res: DiscoverMovieResponse) => {
-                if (generation !== this.requestGeneration) return;
-                let pageMovies = this.prepareMoviesForDisplay(res.results);
-                if (trimmedQuery && country) {
-                    pageMovies = pageMovies.filter(movie =>
-                        movie.title.toLowerCase().includes(trimmedQuery) ||
-                        movie.original_title.toLowerCase().includes(trimmedQuery)
-                    );
-                }
-                if (trimmedQuery && genre) {
-                    pageMovies = pageMovies.filter(movie => movie.genre_ids.includes(parseInt(genre, 10)));
-                }
-                if (trimmedQuery && alphabetic !== 'popularity.desc') {
-                    pageMovies.sort((a, b) => alphabetic === 'title.asc'
-                        ? a.title.localeCompare(b.title)
-                        : b.title.localeCompare(a.title));
-                }
+        request
+            .pipe(
+                // Every API page goes through the same content filter before it is appended,
+                // except the upcoming test view, which intentionally displays TMDB's
+                // raw result set so its advertised total can be verified.
+                switchMap((res: DiscoverMovieResponse) =>
+                    isUpcomingView ? of(res) : this.filterResponsePage(res, isDefaultView)
+                )
+            )
+            .subscribe({
+                next: (res: DiscoverMovieResponse) => {
+                    if (generation !== this.requestGeneration) return;
+                    let pageMovies = this.prepareMoviesForDisplay(res.results);
+                    if (trimmedQuery && country) {
+                        pageMovies = pageMovies.filter(
+                            (movie) =>
+                                movie.title.toLowerCase().includes(trimmedQuery) ||
+                                movie.original_title.toLowerCase().includes(trimmedQuery)
+                        );
+                    }
+                    if (trimmedQuery && genre) {
+                        pageMovies = pageMovies.filter((movie) =>
+                            movie.genre_ids.includes(parseInt(genre, 10))
+                        );
+                    }
+                    if (trimmedQuery && alphabetic !== 'popularity.desc') {
+                        pageMovies.sort((a, b) =>
+                            alphabetic === 'title.asc'
+                                ? a.title.localeCompare(b.title)
+                                : b.title.localeCompare(a.title)
+                        );
+                    }
 
-                this.movies = this.prepareMoviesForDisplay([...this.movies, ...pageMovies]);
-                this.currentPage = res.page || page;
-                this.totalPages = Math.max(this.currentPage, res.total_pages || 1);
-                this.isLoading = false;
-            },
-            error: (error) => {
-                if (generation === this.requestGeneration) {
+                    this.movies = this.prepareMoviesForDisplay([...this.movies, ...pageMovies]);
+                    this.currentPage = res.page || page;
+                    this.totalPages = Math.max(this.currentPage, res.total_pages || 1);
+                    this.recheckSentinel();
                     this.isLoading = false;
-                    const apiMessage = typeof error?.error?.error === 'string'
-                        ? error.error.error
-                        : null;
-                    this.loadError = apiMessage
-                        ?? `Impossible de charger les films (erreur HTTP ${error?.status || 'inconnue'}).`;
-                    console.error('Movie API request failed', error);
-                }
-            },
-        });
+                },
+                error: (error) => {
+                    if (generation === this.requestGeneration) {
+                        this.isLoading = false;
+                        const apiMessage =
+                            typeof error?.error?.error === 'string' ? error.error.error : null;
+                        this.loadError =
+                            apiMessage ??
+                            `Impossible de charger les films (erreur HTTP ${error?.status || 'inconnue'}).`;
+                        console.error('Movie API request failed', error);
+                    }
+                },
+            });
     }
 
     /** Called by the search bar */
-    search(query: string, alphabeticSelect: string = 'popularity.desc', selectedYear: string = '', selectedGenre: string = '', selectedCountry: string = '') {
+    search(
+        query: string,
+        alphabeticSelect: string = 'popularity.desc',
+        selectedYear: string = '',
+        selectedGenre: string = '',
+        selectedCountry: string = ''
+    ) {
         this.currentView = this.activeMediaType === 'tv' ? 'popular-tv' : 'now-playing';
         this.criteria = {
             query,
@@ -301,10 +378,11 @@ export class MovieListComponent implements OnInit, AfterViewInit, OnDestroy {
         const trimmedQuery = query.trim();
         if (trimmedQuery && this.activeMediaType === 'movie') {
             this.api_call.SearchPersons(trimmedQuery).subscribe({
-                next: response => this.people = (response.results ?? [])
-                    .filter(person => person.known_for_department === 'Acting')
-                    .slice(0, 10),
-                error: () => this.people = [],
+                next: (response) =>
+                    (this.people = (response.results ?? [])
+                        .filter((person) => person.known_for_department === 'Acting')
+                        .slice(0, 10)),
+                error: () => (this.people = []),
             });
         }
         this.resetAndLoad();
@@ -313,7 +391,13 @@ export class MovieListComponent implements OnInit, AfterViewInit, OnDestroy {
     showPopularMovies(): void {
         this.activeMediaType = 'movie';
         this.currentView = 'popular';
-        this.criteria = { query: '', alphabetic: 'popularity.desc', year: '', genre: '', country: '' };
+        this.criteria = {
+            query: '',
+            alphabetic: 'popularity.desc',
+            year: '',
+            genre: '',
+            country: '',
+        };
         this.people = [];
         this.resetAndLoad();
     }
@@ -321,7 +405,13 @@ export class MovieListComponent implements OnInit, AfterViewInit, OnDestroy {
     showNowPlayingMovies(): void {
         this.activeMediaType = 'movie';
         this.currentView = 'now-playing';
-        this.criteria = { query: '', alphabetic: 'popularity.desc', year: '', genre: '', country: '' };
+        this.criteria = {
+            query: '',
+            alphabetic: 'popularity.desc',
+            year: '',
+            genre: '',
+            country: '',
+        };
         this.people = [];
         this.resetAndLoad();
     }
@@ -329,7 +419,13 @@ export class MovieListComponent implements OnInit, AfterViewInit, OnDestroy {
     showUpcomingMovies(): void {
         this.activeMediaType = 'movie';
         this.currentView = 'upcoming';
-        this.criteria = { query: '', alphabetic: 'popularity.desc', year: '', genre: '', country: '' };
+        this.criteria = {
+            query: '',
+            alphabetic: 'popularity.desc',
+            year: '',
+            genre: '',
+            country: '',
+        };
         this.people = [];
         this.resetAndLoad();
     }
@@ -442,7 +538,7 @@ export class MovieListComponent implements OnInit, AfterViewInit, OnDestroy {
         // Update the two overlays locally, then perform one atomic URL change.
         // Calling closeActor() here would add a redundant history entry.
         this.selectedPersonId = null;
-        const loadedMovie = this.movies.find(movie => movie.id === movieId);
+        const loadedMovie = this.movies.find((movie) => movie.id === movieId);
         if (loadedMovie) {
             this.onSelect(loadedMovie);
             return;
@@ -450,7 +546,7 @@ export class MovieListComponent implements OnInit, AfterViewInit, OnDestroy {
 
         this.openingMovieFromActorId = movieId;
         this.api_call.getMovieById(movieId).subscribe({
-            next: movie => {
+            next: (movie) => {
                 this.openingMovieFromActorId = null;
                 this.onSelect(movie);
             },

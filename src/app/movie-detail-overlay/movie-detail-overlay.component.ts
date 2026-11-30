@@ -8,13 +8,14 @@ import { MovixUrlService } from '../movix-url';
 import { WebflixUrlService } from '../webflix-url';
 import { hasEnhancedExperienceEnabled } from '../user-preferences';
 import { Subscription } from 'rxjs';
+import { DialogA11yDirective } from '../dialog-a11y.directive';
 
 @Component({
     selector: 'app-movie-detail-overlay',
-    imports: [CommonModule, ShareButtonComponent],
+    imports: [CommonModule, ShareButtonComponent, DialogA11yDirective],
     standalone: true,
     templateUrl: './movie-detail-overlay.component.html',
-    styleUrls: ['./movie-detail-overlay.component.css'],
+    styleUrls: ['../overlay.shared.css', './movie-detail-overlay.component.css'],
 })
 export class MovieDetailOverlayComponent implements OnChanges, OnInit, OnDestroy {
     @Input() movie!: any;
@@ -26,6 +27,8 @@ export class MovieDetailOverlayComponent implements OnChanges, OnInit, OnDestroy
     cast: CastMember[] = [];
     videos: any[] = [];
     trailerUrl: SafeResourceUrl | null = null;
+    /** La vidéo n'est chargée (iframe) qu'après un clic sur « lecture ». */
+    trailerPlaying = false;
     runtimeMinutes: number | null = null;
     streamingLinks: StreamingLink[] = [];
     streamingLinksLoaded = false;
@@ -57,7 +60,8 @@ export class MovieDetailOverlayComponent implements OnChanges, OnInit, OnDestroy
         if (changes['movie'] && this.movie?.id) {
             this.videos = [];
             this.trailerUrl = null;
-            this.resolveOverview();
+            this.trailerPlaying = false;
+     this.resolveOverview();
             this.loadCast(this.movie.id);
             this.loadVideos(this.movie.id);
             this.loadRuntime(this.movie.id);
@@ -240,7 +244,7 @@ export class MovieDetailOverlayComponent implements OnChanges, OnInit, OnDestroy
     }
 
     getReleaseYear(releaseDate: string | null | undefined): string {
-        return releaseDate?.slice(0, 4) || 'NA';
+        return releaseDate?.slice(0, 4) || '—';
     }
 
     getNoStreamingFoundMessage(): string {
@@ -298,7 +302,7 @@ export class MovieDetailOverlayComponent implements OnChanges, OnInit, OnDestroy
     }
 
     formatRuntime(minutes: number | null | undefined): string {
-        if (!minutes || minutes <= 0) return 'NA';
+        if (!minutes || minutes <= 0) return '—';
         const hours = Math.floor(minutes / 60);
         const remaining = minutes % 60;
         if (hours <= 0) return `${minutes} min`;
@@ -307,20 +311,26 @@ export class MovieDetailOverlayComponent implements OnChanges, OnInit, OnDestroy
     }
 
     getGenreNames(ids: number[], genres: Genre[]): string {
-        if (!ids || !genres) return 'NA';
+        if (!ids || !genres) return '—';
         return genres
             .filter(g => ids.includes(g.id))
             .map(g => g.name)
-            .join(', ') || 'NA';
+            .join(', ') || '—';
+    }
+
+    /** Noms des genres du film, pour les afficher en pastilles. */
+    get genreList(): string[] {
+        const ids: number[] = this.movie?.genre_ids ?? [];
+        return (this.genres ?? []).filter(genre => ids.includes(genre.id)).map(genre => genre.name);
     }
 
     private createVideoUrl(video: any): SafeResourceUrl | null {
         if (!video) return null;
         let url = '';
         if (video.site === 'YouTube') {
-            url = `https://www.youtube.com/embed/${video.key}`;
+            url = `https://www.youtube-nocookie.com/embed/${video.key}?autoplay=1&rel=0`;
         } else if (video.site === 'Vimeo') {
-            url = `https://player.vimeo.com/video/${video.key}`;
+            url = `https://player.vimeo.com/video/${video.key}?autoplay=1`;
         }
         return url ? this.sanitizer.bypassSecurityTrustResourceUrl(url) : null;
     }

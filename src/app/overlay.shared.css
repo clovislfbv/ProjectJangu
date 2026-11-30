@@ -1,0 +1,576 @@
+/*
+ * Design partagé des overlays (film, série, acteur, saison).
+ * Ce fichier est chargé par chaque composant via `styleUrls` : les classes y sont
+ * donc encapsulées par composant, sans fuite vers le reste du site.
+ * Les couleurs viennent des variables définies dans src/styles.css.
+ * Les fichiers CSS des composants ne contiennent que ce qui leur est propre.
+ */
+
+/* ---------- Fond et panneau ---------- */
+.overlay-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem max(1rem, env(safe-area-inset-right)) 1.5rem max(1rem, env(safe-area-inset-left));
+    background: rgba(0, 0, 0, 0.78);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    animation: overlay-fade 180ms ease both;
+}
+
+/* L'overlay « saison » s'ouvre par-dessus celui de la série */
+.overlay-backdrop.nested {
+    z-index: 1200;
+}
+
+.overlay-content {
+    position: relative;
+    width: min(100%, 960px);
+    max-height: min(92dvh, 920px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow-lg);
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+    animation: overlay-pop 220ms ease both;
+}
+
+@keyframes overlay-fade {
+    from { opacity: 0; }
+}
+
+@keyframes overlay-pop {
+    from { opacity: 0; transform: translateY(12px) scale(0.98); }
+}
+
+@keyframes overlay-sheet {
+    from { transform: translateY(100%); }
+}
+
+/* ---------- Boutons d'action (partager / fermer), toujours visibles en haut à droite ---------- */
+.overlay-actions {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    height: 0;
+    padding-right: 0.75rem;
+}
+
+.overlay-actions > * {
+    margin-top: 0.75rem;
+}
+
+.overlay-actions app-share-button {
+    display: flex;
+}
+
+.close-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(17, 17, 17, 0.7);
+    color: var(--text);
+    cursor: pointer;
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    transition:
+        background-color var(--transition),
+        color var(--transition);
+}
+
+.close-btn:hover,
+.close-btn:focus-visible {
+    background: rgba(0, 0, 0, 0.9);
+    color: var(--danger);
+}
+
+.close-btn svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+}
+
+/* ---------- Bannière ---------- */
+.hero {
+    position: relative;
+}
+
+.hero-bg {
+    display: block;
+    width: 100%;
+    height: 280px;
+    object-fit: cover;
+    object-position: center 25%;
+    background: linear-gradient(135deg, var(--surface-2), var(--bg));
+}
+
+/* Sans image de fond : bannière réduite */
+.hero.compact .hero-bg {
+    height: 110px;
+}
+
+/* Dégradé : assombrit le haut (boutons lisibles) et fond la bannière dans le panneau */
+.hero::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.5) 0%, rgba(0, 0, 0, 0) 35%, var(--surface) 100%);
+}
+
+/* ---------- Résumé : affiche + titre + infos ---------- */
+.summary {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: flex-end;
+    gap: 1.5rem;
+    padding: 0 2rem;
+    margin-top: -120px;
+}
+
+.summary.compact {
+    margin-top: -56px;
+}
+
+/* Sans bannière (saison, personne) : en-tête simple, aligné en haut.
+   Le haut est dégagé pour que le titre ne passe pas sous les boutons partager / fermer. */
+.summary.flat {
+    align-items: flex-start;
+    margin-top: 0;
+    padding-top: 3.75rem;
+}
+
+.poster {
+    flex: 0 0 auto;
+    width: 180px;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+    box-shadow: var(--shadow-md);
+}
+
+.summary-text {
+    flex: 1;
+    min-width: 0;
+    padding-bottom: 0.25rem;
+}
+
+.eyebrow {
+    margin: 0 0 0.25rem;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+.title {
+    margin: 0 0 0.75rem;
+    font-size: clamp(1.4rem, 1rem + 1.6vw, 2.1rem);
+    font-weight: 700;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+.tagline {
+    margin: -0.25rem 0 0.75rem;
+    color: var(--text-muted);
+    font-style: italic;
+}
+
+.meta-line {
+    margin: 0.25rem 0 0;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+.meta-line strong {
+    color: var(--text);
+    font-weight: 600;
+}
+
+/* ---------- Pastilles ---------- */
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0 0 0.5rem;
+}
+
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    max-width: 100%;
+    padding: 0.25rem 0.7rem;
+    border-radius: var(--radius-pill);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 0.85rem;
+    line-height: 1.4;
+}
+
+.chip.rating {
+    color: var(--star);
+    font-weight: 700;
+}
+
+.chip.genre {
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--border);
+    color: var(--text-muted);
+}
+
+/* ---------- Contenu ---------- */
+.details {
+    padding: 0 2rem 2rem;
+}
+
+.section {
+    margin-top: 1.75rem;
+}
+
+.section-title {
+    margin: 0 0 0.75rem;
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.overview {
+    max-width: 72ch;
+    margin: 0;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+}
+
+.biography {
+    max-width: 72ch;
+    margin: 0;
+    line-height: 1.65;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.muted-text {
+    margin: 0;
+    color: var(--text-muted);
+}
+
+.status {
+    padding: 3rem 1rem;
+    text-align: center;
+    color: var(--text-muted);
+}
+
+.status.error {
+    color: var(--danger);
+}
+
+/* ---------- Streaming ---------- */
+.providers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.provider {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0.85rem 0.4rem 0.5rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 0.9rem;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: border-color var(--transition);
+}
+
+.provider:hover,
+.provider:focus-visible {
+    border-color: var(--accent);
+}
+
+.provider img {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    object-fit: cover;
+}
+
+/* ---------- Bande-annonce (chargée au clic) ---------- */
+.trailer {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    background: #000;
+}
+
+.trailer iframe,
+.trailer-thumb {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
+.trailer-thumb {
+    object-fit: cover;
+    opacity: 0.7;
+}
+
+.trailer-play {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #fff;
+    cursor: pointer;
+}
+
+.trailer-play span {
+    display: grid;
+    place-items: center;
+    width: 4rem;
+    height: 4rem;
+    border-radius: 50%;
+    background: var(--accent-strong);
+    box-shadow: var(--shadow-md);
+    transition:
+        transform var(--transition),
+ background-color var(--transition);
+}
+
+.trailer-play:hover span,
+.trailer-play:focus-visible span {
+    background: var(--accent-strong-hover);
+    transform: scale(1.08);
+}
+
+.trailer-play svg {
+    width: 1.6rem;
+    height: 1.6rem;
+    margin-left: 0.15rem;
+    fill: currentColor;
+}
+
+/* ---------- Rangées horizontales (distribution, recommandations, filmographie) ---------- */
+.row-scroll {
+    display: flex;
+    gap: 0.75rem;
+    margin: 0 -2rem;
+    padding: 0.25rem 2rem 0.75rem;
+    overflow-x: auto;
+    scroll-padding-inline: 2rem;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+}
+
+.person-tile {
+    flex: 0 0 92px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.4rem 0.25rem;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: center;
+    cursor: pointer;
+    scroll-snap-align: start;
+    transition: background-color var(--transition);
+}
+
+.person-tile:hover,
+.person-tile:focus-visible {
+    background: var(--surface-2);
+}
+
+.avatar {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--surface-2);
+}
+
+.poster-tile {
+    flex: 0 0 132px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    scroll-snap-align: start;
+}
+
+.tile-poster {
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+    box-shadow: var(--shadow-sm);
+    transition:
+ transform var(--transition),
+        box-shadow var(--transition);
+}
+
+.tile-name,
+.tile-sub {
+    display: -webkit-box;
+    width: 100%;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+}
+
+.tile-name {
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1.25;
+    transition: color var(--transition);
+}
+
+.tile-sub {
+    color: var(--text-muted);
+    font-size: 0.74rem;
+    line-height: 1.25;
+}
+
+@media (hover: hover) {
+    .poster-tile:hover .tile-poster {
+ transform: translateY(-3px);
+        box-shadow: var(--shadow-md);
+    }
+
+    .poster-tile:hover .tile-name,
+    .person-tile:hover .tile-name {
+        color: var(--accent);
+    }
+}
+
+.poster-tile:focus-visible {
+    outline: none;
+}
+
+.poster-tile:focus-visible .tile-poster {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+}
+
+.poster-tile:focus-visible .tile-name,
+.person-tile:focus-visible .tile-name {
+    color: var(--accent);
+}
+
+/* ---------- Mobile : le panneau devient un « bottom sheet » ---------- */
+@media (max-width: 768px) {
+    .overlay-backdrop {
+        align-items: flex-end;
+ padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
+    }
+
+    .overlay-content {
+        width: 100%;
+        min-height: 55dvh;
+        max-height: calc(100dvh - max(1.75rem, env(safe-area-inset-top)));
+        border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+        animation-name: overlay-sheet;
+        animation-duration: 260ms;
+    }
+
+    /* Poignée décorative */
+    .hero::before,
+    .summary.flat::before {
+ content: '';
+        position: absolute;
+        top: 0.5rem;
+        left: 50%;
+        z-index: 2;
+        width: 2.5rem;
+        height: 0.3rem;
+        border-radius: var(--radius-pill);
+        background: rgba(255, 255, 255, 0.45);
+        transform: translateX(-50%);
+    }
+
+    .close-btn {
+        width: 2.75rem;
+        height: 2.75rem;
+    }
+
+    .hero-bg {
+        height: 190px;
+    }
+
+    .hero.compact .hero-bg {
+        height: 90px;
+    }
+
+    .summary {
+        gap: 1rem;
+        padding: 0 1rem;
+ margin-top: -72px;
+    }
+
+    .summary.compact {
+        margin-top: -44px;
+    }
+
+    .summary.flat {
+ padding-top: 4rem;
+ margin-top: 0;
+    }
+
+    .poster {
+ width: 108px;
+    }
+
+    .details {
+        padding: 0 1rem max(1.5rem, env(safe-area-inset-bottom));
+    }
+
+    .row-scroll {
+        margin: 0 -1rem;
+ padding-inline: 1rem;
+        scroll-padding-inline: 1rem;
+    }
+}

@@ -1,15 +1,24 @@
-<div class="movie" (click)="select.emit()">
-    <img
-        [src]="'https://image.tmdb.org/t/p/original' + posterPath"
-        [src]="
-            posterPath
-                ? 'https://image.tmdb.org/t/p/w500' + posterPath
-                : '/assets/placeholder-poster.png'
-        "
-        [alt]="title"
-        class="movie-poster"
-    />
-    <div class="movie-title">
-        <h5>{{ title }}</h5>
-    </div>
-</div>
+<button class="movie" type="button" (click)="select.emit()">
+    <span class="poster-wrap">
+        <!-- alt vide : le titre est déjà lu juste en dessous -->
+        <img
+            class="movie-poster"
+     [src]="
+         posterPath
+      ? 'https://image.tmdb.org/t/p/w342' + posterPath
+      : '/assets/placeholder-poster.png'
+     "
+     [attr.srcset]="posterSrcset"
+     sizes="(max-width: 480px) 50vw, 240px"
+     alt=""
+     loading="lazy"
+            decoding="async"
+        />
+        @if (ratingLabel) {
+     <span class="rating-badge"><span aria-hidden="true">★</span> {{ ratingLabel }}<span class="sr-only"> sur 10</span></span>
+        }
+    </span>
+    <span class="movie-meta">
+ <span class="movie-title">{{ title }}</span>
+    </span>
+</button>

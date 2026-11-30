@@ -1,25 +1,85 @@
-/* You can add global styles to this file, and also import other style files */
+/* ==========================================================================
+   Design system — variables globales
+   Le site est volontairement en thème sombre uniquement.
+   Fond de page : #292727, header et panneaux : #222 (les noirs d'origine du site).
+   ========================================================================== */
+:root {
+    /* Force les éléments natifs (listes déroulantes, barres de défilement, champs) en sombre */
+    color-scheme: dark;
+
+    --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+    /* Couleurs */
+    --bg: #292727; /* fond de la page (comme avant) */
+    --surface: #222; /* header, panneaux, champs (comme avant) */
+    --surface-2: #333;
+    --border: #444;
+    --text: #f3f4f6;
+    --text-muted: #9ca3af;
+    --accent: #38bdf8;
+    --accent-strong: #0a63d6;
+    --accent-strong-hover: #0850ad;
+    --star: #fbbf24;
+    --focus: #38bdf8;
+    --danger: #f87171;
+
+    /* Rayons */
+    --radius-sm: 6px;
+    --radius-md: 12px;
+    --radius-lg: 18px;
+    --radius-pill: 999px;
+
+    /* Espacements */
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.5rem;
+    --space-6: 2rem;
+
+    /* Ombres */
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 8px 20px rgba(0, 0, 0, 0.4);
+    --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.5);
+
+    --transition: 180ms ease;
+
+    /* Flèche des <select> (Bootstrap fournit une flèche foncée, invisible sur fond sombre) */
+    --select-chevron: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%239ca3af' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
 * {
     box-sizing: border-box;
 }
 
+html,
 body {
-    background-color: #292727;
-    font: 13px Verdana, Geneva, sans-serif;
+    height: 100%;
+    margin: 0;
+    padding: 0;
 }
 
-h1, h5 {
-    color: #ccc;
+body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 1rem; /* 16px : lisible et évite le zoom automatique d'iOS dans les champs */
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-text-size-adjust: 100%;
+}
+
+h1,
+h5 {
+    color: var(--text);
 }
 
 input {
     background-color: #ccc;
-}
-
-html, body {
-    height: 100%;
-    margin: 0;
-    padding: 0;
 }
 
 app-root {
@@ -29,18 +89,41 @@ app-root {
 }
 
 .no-scroll {
-  overflow: hidden !important;
+    overflow: hidden !important;
 }
 
-/* Global responsive utilities */
-@media (max-width: 768px) {
-    body {
-        font-size: 14px;
-    }
+/* Focus clavier visible partout (les composants peuvent le surcharger) */
+:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
 }
 
-@media (max-width: 480px) {
-    body {
-        font-size: 12px;
+/* Les boîtes de dialogue reçoivent le focus par programme : pas de cadre autour du panneau entier */
+[role='dialog']:focus {
+    outline: none;
+}
+
+/* Texte réservé aux lecteurs d'écran */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* Respecte le réglage « réduire les animations » du système */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
     }
 }

@@ -1,159 +1,160 @@
 <div class="overlay-backdrop" (click)="closeOverlay()">
-    <div class="overlay-content" (click)="$event.stopPropagation()">
-        <app-share-button class="share-action" entityType="movie" [entityId]="movie.id"></app-share-button>
-        <button class="close-btn" (click)="closeOverlay()">✕</button>
+    <div class="overlay-content" [appDialog]="movie.title || 'Détails du film'" (dialogClose)="closeOverlay()" (click)="$event.stopPropagation()">
+ <div class="overlay-actions">
+     <app-share-button entityType="movie" [entityId]="movie.id"></app-share-button>
+     <button class="close-btn" type="button" aria-label="Fermer" (click)="closeOverlay()">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+     </button>
+        </div>
 
-        <div class="detail-container">
-            <!-- Left: Poster -->
-            <img
-                class="detail-poster"
-                [src]="
-                    movie.poster_path
-                        ? 'https://image.tmdb.org/t/p/w500' + movie.poster_path
-                        : '/assets/placeholder-poster.png'
-                "
-                [alt]="movie.title || 'NA'"
+        <!-- Bannière -->
+        <div class="hero" [class.compact]="!movie.backdrop_path">
+     <img
+         *ngIf="movie.backdrop_path; else noBackdrop"
+         class="hero-bg"
+         [src]="'https://image.tmdb.org/t/p/w1280' + movie.backdrop_path"
+         alt=""
             />
-
-            <!-- Right: Info -->
-            <div class="detail-info">
-                <h1 class="title">{{ movie.title || 'NA' }}</h1>
-                <div class="metadata">
-                    <span class="pill">
-                        {{ movie.release_date ? (movie.release_date | date: 'longDate') : 'NA' }}
-                    </span>
-                    <span class="pill">
-                        {{ formatRuntime(runtimeMinutes) }}
-                    </span>
-                    <span class="pill">
-                        ⭐ {{ movie.vote_average != null ? movie.vote_average : 'NA' }}
-                    </span>
-                    <span class="pill">
-                        {{ movie.original_language ? (movie.original_language | uppercase) : 'NA' }}
-                    </span>
-                    <span class="pill">
-                        {{ getGenreNames(movie.genre_ids, genres) }}
-                    </span>
-                </div>
-
-                <h2 class="overview-label">{{ getOverviewLabel() }}</h2>
-                <p *ngIf="overviewResolved && displayedOverview; else noOverview" class="overview">
-                    {{ displayedOverview }}
-                </p>
-                <ng-template #noOverview>
-                    <p *ngIf="overviewResolved" class="no-cast">{{ getNoOverviewMessage() }}</p>
-                </ng-template>
-
-                <h2 class="overview-label">Streaming</h2>
-                <div *ngIf="streamingLinksLoaded; else noProviders" class="providers">
-                    <a
-                        *ngFor="let item of streamingLinks"
-                        class="provider-pill"
-                        [href]="item.webUrl"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                    >
-                        <img
-                            *ngIf="item.logoUrl"
-                            class="provider-logo"
-                            [src]="item.logoUrl"
-                            [alt]="item.name"
-                        />
-                        <span>{{ item.name }}</span>
-                    </a>
-                    <a
-                        *ngIf="areHiddenLinksUnlocked && movixBaseUrl"
-                        class="provider-pill"
-                        [href]="movixBaseUrl + '/movie/' + movie.id"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                    >
-                        <img
-                            class="provider-logo"
-                            [src]="movixBaseUrl + '/movix.png'"
-                            alt="Movix"
-                        />
-                        <span>Movix</span>
-                    </a>
-                    <a
-                        *ngIf="areHiddenLinksUnlocked"
-                        class="provider-pill"
-                        [href]="webflixBaseUrl + '/tmdb/movie/' + movie.id"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                    >
-                        <img
-                            class="provider-logo"
-                            [src]="webflixBaseUrl + '/Webflix.png'"
-                            alt="Webflix"
-                        />
-                        <span>Webflix</span>
-                    </a>
-                </div>
-                <ng-template #noProviders>
-                    <p *ngIf="streamingLinksLoaded" class="no-cast">{{ getNoStreamingFoundMessage() }}</p>
-                </ng-template>
-
-                <div *ngIf="trailerUrl" class="video-container">
-                    <iframe
-                        [src]="trailerUrl"
-                        width="560"
-                        height="315"
-                        frameborder="0"
-                        allowfullscreen
-                        title="Bande-annonce du film">
-                    </iframe>
-                </div>
-            </div>
+     <ng-template #noBackdrop><div class="hero-bg"></div></ng-template>
         </div>
 
-        <!-- Cast Carousel -->
-        <div class="cast-section">
-            <h2 class="overview-label">Cast</h2>
-            <div *ngIf="cast.length > 0; else noCast" class="cast-list">
-                <button *ngFor="let actor of cast" class="cast-item" type="button" (click)="selectActor.emit(actor)">
-                    <img
-                        class="cast-photo"
-                        [src]="
-                            actor.profile_path
-                                ? 'https://image.tmdb.org/t/p/w185' + actor.profile_path
-                                : '/assets/placeholder-profile.png'
-                        "
-                        [alt]="actor.name || 'NA'"
-                    />
-                    <p class="actor-name">{{ actor.name || 'NA' }}</p>
-                    <p class="actor-character">
-                        {{ actor.character || 'NA' }}
-                    </p>
-                </button>
-            </div>
-            <ng-template #noCast>
-                <p class="no-cast">NA</p>
-            </ng-template>
-        </div>
+        <!-- Affiche + titre + infos -->
+        <header class="summary" [class.compact]="!movie.backdrop_path">
+     <img
+         class="poster"
+         [src]="movie.poster_path ? 'https://image.tmdb.org/t/p/w500' + movie.poster_path : '/assets/placeholder-poster.png'"
+         [alt]="movie.title || 'Titre inconnu'"
+     />
+            <div class="summary-text">
+         <h1 class="title">{{ movie.title || 'Titre inconnu' }}</h1>
+         <div class="chips">
+      <span class="chip rating" *ngIf="movie.vote_average">★ {{ movie.vote_average | number: '1.1-1' }}</span>
+      <span class="chip" *ngIf="movie.release_date">{{ movie.release_date | date: 'longDate' }}</span>
+      <span class="chip" *ngIf="runtimeMinutes">{{ formatRuntime(runtimeMinutes) }}</span>
+      <span class="chip" *ngIf="movie.original_language">{{ movie.original_language | uppercase }}</span>
+         </div>
+  <div class="chips" *ngIf="genreList.length">
+      <span class="chip genre" *ngFor="let genre of genreList">{{ genre }}</span>
+  </div>
+     </div>
+        </header>
 
-        <section *ngIf="recommendations.length > 0" class="recommendations-section" aria-label="Films similaires">
-            <h2 class="overview-label">{{ getRecommendationsLabel() }}</h2>
-            <div class="recommendations-list">
-                <button
-                    *ngFor="let recommendation of recommendations"
-                    class="recommendation-item"
-                    type="button"
-                    (click)="selectMovie.emit(recommendation)"
-                >
-                    <img
-                        class="recommendation-poster"
-                        [src]="'https://image.tmdb.org/t/p/w342' + recommendation.poster_path"
-                        [alt]="recommendation.title"
-                        loading="lazy"
-                    />
-                    <span class="recommendation-title">{{ recommendation.title }}</span>
-                    <span class="recommendation-meta">
-                        {{ getReleaseYear(recommendation.release_date) }}
-                        <ng-container *ngIf="recommendation.vote_average > 0"> · ⭐ {{ recommendation.vote_average | number: '1.1-1' }}</ng-container>
-                    </span>
-                </button>
-            </div>
-        </section>
+        <div class="details">
+     <section class="section">
+  <h2 class="section-title">{{ getOverviewLabel() }}</h2>
+         <p *ngIf="overviewResolved && displayedOverview; else noOverview" class="overview">
+      {{ displayedOverview }}
+  </p>
+  <ng-template #noOverview>
+      <p *ngIf="overviewResolved" class="muted-text">{{ getNoOverviewMessage() }}</p>
+         </ng-template>
+     </section>
+
+     <section class="section">
+         <h2 class="section-title">Streaming</h2>
+  <div *ngIf="streamingLinksLoaded; else noProviders" class="providers">
+      <a
+          *ngFor="let item of streamingLinks"
+          class="provider provider-pill"
+   [href]="item.webUrl"
+   target="_blank"
+   rel="noopener noreferrer"
+      >
+   <img *ngIf="item.logoUrl" [src]="item.logoUrl" [alt]="item.name" />
+   <span>{{ item.name }}</span>
+      </a>
+      <a
+   *ngIf="areHiddenLinksUnlocked && movixBaseUrl"
+          class="provider provider-pill"
+          [href]="movixBaseUrl + '/movie/' + movie.id"
+   target="_blank"
+   rel="noopener noreferrer"
+      >
+   <img [src]="movixBaseUrl + '/movix.png'" alt="Movix" />
+   <span>Movix</span>
+      </a>
+      <a
+          *ngIf="areHiddenLinksUnlocked"
+   class="provider provider-pill"
+   [href]="webflixBaseUrl + '/tmdb/movie/' + movie.id"
+          target="_blank"
+          rel="noopener noreferrer"
+      >
+          <img [src]="webflixBaseUrl + '/Webflix.png'" alt="Webflix" />
+          <span>Webflix</span>
+      </a>
+         </div>
+  <ng-template #noProviders>
+      <p *ngIf="streamingLinksLoaded" class="muted-text">{{ getNoStreamingFoundMessage() }}</p>
+         </ng-template>
+            </section>
+
+     <section *ngIf="trailerUrl" class="section">
+  <h2 class="section-title">Bande-annonce</h2>
+  <div class="trailer">
+      <iframe
+   *ngIf="trailerPlaying; else trailerPoster"
+   [src]="trailerUrl"
+          title="Bande-annonce du film"
+   allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+   allowfullscreen
+      ></iframe>
+      <ng-template #trailerPoster>
+          <img
+       *ngIf="movie.backdrop_path"
+       class="trailer-thumb"
+       [src]="'https://image.tmdb.org/t/p/w780' + movie.backdrop_path"
+       alt=""
+   />
+   <button class="trailer-play" type="button" aria-label="Lire la bande-annonce" (click)="trailerPlaying = true">
+       <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg></span>
+   </button>
+      </ng-template>
+  </div>
+     </section>
+
+            <section class="section">
+  <h2 class="section-title">Distribution</h2>
+  <div *ngIf="cast.length > 0; else noCast" class="row-scroll">
+      <button *ngFor="let actor of cast" class="person-tile" type="button" (click)="selectActor.emit(actor)">
+   <img
+       class="avatar"
+       [src]="actor.profile_path ? 'https://image.tmdb.org/t/p/w185' + actor.profile_path : '/assets/placeholder-profile.png'"
+       [alt]="actor.name || 'Acteur inconnu'"
+       loading="lazy"
+   />
+   <span class="tile-name">{{ actor.name || 'Acteur inconnu' }}</span>
+          <span class="tile-sub" *ngIf="actor.character">{{ actor.character }}</span>
+      </button>
+  </div>
+         <ng-template #noCast>
+      <p class="muted-text">Distribution non renseignée</p>
+  </ng-template>
+     </section>
+
+            <section *ngIf="recommendations.length > 0" class="section" aria-label="Films similaires">
+  <h2 class="section-title">{{ getRecommendationsLabel() }}</h2>
+         <div class="row-scroll">
+      <button
+   *ngFor="let recommendation of recommendations"
+   class="poster-tile recommendation-item"
+          type="button"
+   (click)="selectMovie.emit(recommendation)"
+      >
+          <img
+       class="tile-poster"
+       [src]="recommendation.poster_path ? 'https://image.tmdb.org/t/p/w342' + recommendation.poster_path : '/assets/placeholder-poster.png'"
+       [alt]="recommendation.title"
+       loading="lazy"
+   />
+   <span class="tile-name">{{ recommendation.title }}</span>
+   <span class="tile-sub">
+       {{ getReleaseYear(recommendation.release_date) }}
+       <ng-container *ngIf="recommendation.vote_average > 0"> · ★ {{ recommendation.vote_average | number: '1.1-1' }}</ng-container>
+   </span>
+      </button>
+  </div>
+     </section>
+ </div>
     </div>
 </div>

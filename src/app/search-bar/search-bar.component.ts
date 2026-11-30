@@ -46,19 +46,19 @@ export class SearchBarComponent implements OnInit, OnChanges, OnDestroy {
     private readonly suggestionQueries = new Subject<string>();
     private readonly destroy$ = new Subject<void>();
     countries = [
-        { code: 'US', name: 'United States' },
+        { code: 'US', name: 'États-Unis' },
         { code: 'FR', name: 'France' },
-        { code: 'GB', name: 'United Kingdom' },
+        { code: 'GB', name: 'Royaume-Uni' },
         { code: 'CA', name: 'Canada' },
-        { code: 'DE', name: 'Germany' },
-        { code: 'ES', name: 'Spain' },
-        { code: 'IT', name: 'Italy' },
-        { code: 'JP', name: 'Japan' },
-        { code: 'KR', name: 'South Korea' },
-        { code: 'IN', name: 'India' },
-        { code: 'CN', name: 'China' },
-        { code: 'BR', name: 'Brazil' },
-        { code: 'MX', name: 'Mexico' },
+        { code: 'DE', name: 'Allemagne' },
+        { code: 'ES', name: 'Espagne' },
+        { code: 'IT', name: 'Italie' },
+        { code: 'JP', name: 'Japon' },
+        { code: 'KR', name: 'Corée du Sud' },
+        { code: 'IN', name: 'Inde' },
+        { code: 'CN', name: 'Chine' },
+        { code: 'BR', name: 'Brésil' },
+        { code: 'MX', name: 'Mexique' },
     ];
 
     constructor(private apiCall: ApiCallService) {}

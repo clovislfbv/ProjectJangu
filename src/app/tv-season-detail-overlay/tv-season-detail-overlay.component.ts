@@ -1,13 +1,14 @@
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { ApiCallService, CastMember, TvEpisode, TvSeasonDetails, TvSeasonSummary } from '../api-call.service';
+import { DialogA11yDirective } from '../dialog-a11y.directive';
 
 @Component({
     selector: 'app-tv-season-detail-overlay',
     standalone: true,
-    imports: [CommonModule],
+    imports: [CommonModule, DialogA11yDirective],
     templateUrl: './tv-season-detail-overlay.component.html',
-    styleUrls: ['./tv-season-detail-overlay.component.css'],
+    styleUrls: ['../overlay.shared.css', './tv-season-detail-overlay.component.css'],
 })
 export class TvSeasonDetailOverlayComponent implements OnChanges {
     @Input() tvId!: number;

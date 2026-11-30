@@ -8,7 +8,8 @@
             #searchInput
             type="text"
             class="form-control custom-input"
-            placeholder="Search..."
+            placeholder="Rechercher…"
+     aria-label="Rechercher"
             [ngModel]="searchText"
             (ngModelChange)="onSearchTextChange($event)"
             name="searchText"
@@ -47,13 +48,14 @@
         </div>
 
         <div class="button-group">
-          <button class="search-btn" type="button" (click)="onSearch(searchInput)">
-            Search
+          <button class="search-btn" type="button" aria-label="Rechercher" (click)="onSearch(searchInput)">
+            <svg class="btn-icon" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85zm-5.242.656a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"/></svg>
+     <span class="btn-label">Rechercher</span>
           </button>
 
-          <button class="filter-btn" type="button" (click)="toggleFilters()">
-            <i class="bi bi-funnel"></i>
-            {{ isFirstClick ? 'Filters +' : 'Filters –' }}
+          <button class="filter-btn" type="button" aria-label="Filtres" [attr.aria-expanded]="!isFirstClick" (click)="toggleFilters()">
+            <svg class="filter-icon" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false"><path d="M1.5 1.5A.5.5 0 0 1 2 1h12a.5.5 0 0 1 .374.832L10 6.94V13.5a.5.5 0 0 1-.276.447l-3 1.5A.5.5 0 0 1 6 15V6.94L1.626 1.832A.5.5 0 0 1 1.5 1.5z"/></svg>
+            <span class="btn-label">{{ isFirstClick ? 'Filtres +' : 'Filtres –' }}</span>
           </button>
         </div>
       </div>
@@ -68,7 +70,7 @@
         [(ngModel)]="selectedGenre"
         (ngModelChange)="onFilterChange()"
       >
-        <option value="">All genres</option>
+        <option value="">Tous les genres</option>
         <option *ngFor="let genre of genres" [value]="genre.id">
           {{ genre.name }}
         </option>
@@ -80,7 +82,7 @@
         [(ngModel)]="selectedCountry"
         (ngModelChange)="onFilterChange()"
       >
-        <option value="">All countries</option>
+        <option value="">Tous les pays</option>
         <option *ngFor="let country of countries" [value]="country.code">
           {{ country.name }}
         </option>
@@ -92,7 +94,7 @@
         [(ngModel)]="selectedYear"
         (ngModelChange)="onFilterChange()"
       >
-        <option value="">All years</option>
+        <option value="">Toutes les années</option>
         <option *ngFor="let year of years" [value]="year">
           {{ year }}
         </option>
@@ -105,7 +107,7 @@
         [(ngModel)]="selectedAlphabetic"
         (ngModelChange)="onFilterChange()"
       >
-        <option value="popularity.desc">Default</option>
+        <option value="popularity.desc">Par défaut</option>
         <option value="title.asc">A → Z</option>
         <option value="title.desc">Z → A</option>
       </select>

@@ -5,12 +5,12 @@
       <button *ngFor="let person of people" class="person-result" type="button" (click)="openPerson(person)">
         <img [src]="person.profile_path ? 'https://image.tmdb.org/t/p/w185' + person.profile_path : '/assets/placeholder-profile.png'" [alt]="person.name">
         <span class="person-result-info">
-          <strong>{{ person.name }}</strong>
+   <strong>{{ person.name }}</strong>
           <small *ngIf="person.known_for.length">
-            {{ person.known_for[0].title || person.known_for[0].name }}
-            <ng-container *ngIf="person.known_for[1]"> · {{ person.known_for[1].title || person.known_for[1].name }}</ng-container>
-          </small>
-          <span class="profile-link">Voir le profil et ses films →</span>
+     {{ person.known_for[0].title || person.known_for[0].name }}
+     <ng-container *ngIf="person.known_for[1]"> · {{ person.known_for[1].title || person.known_for[1].name }}</ng-container>
+   </small>
+   <span class="profile-link">Voir le profil et ses films →</span>
         </span>
       </button>
     </div>
@@ -20,40 +20,51 @@
       *ngFor="let movie of movies"
       [title]="movie.title"
       [posterPath]="movie.poster_path"
+      [rating]="movie.vote_average"
       (select)="onSelect(movie)"
     ></app-movie>
     <app-movie
       *ngFor="let show of tvShows"
       [title]="show.name"
       [posterPath]="show.poster_path || ''"
+      [rating]="show.vote_average"
       (select)="selectTvShow(show)"
     ></app-movie>
-    
+
     <!-- API/configuration error message -->
     <div *ngIf="loadError && !isLoading" class="no-movies-message" role="alert">
       <div class="no-movies-content">
-        <i class="no-movies-icon">⚠️</i>
+ <i class="no-movies-icon">⚠️</i>
         <h3>Erreur de chargement</h3>
-        <p>{{ loadError }}</p>
+ <p>{{ loadError }}</p>
       </div>
     </div>
 
-    <!-- No movies found message -->
+    <!-- No results message -->
     <div *ngIf="movies.length === 0 && tvShows.length === 0 && !isLoading && !loadError" class="no-movies-message">
       <div class="no-movies-content">
         <i class="no-movies-icon">🎬</i>
-        <h3>No movies found</h3>
-        <p>Try adjusting your search criteria or browse our popular movies.</p>
+        <h3>Aucun résultat</h3>
+        <p>Essayez de modifier votre recherche ou vos filtres, ou parcourez les contenus populaires.</p>
       </div>
     </div>
-    
-    <!-- Loading message -->
-    <div *ngIf="isLoading" class="loading-message" [class.loading-more]="movies.length > 0 || tvShows.length > 0">
-      <div class="loading-content">
-        <div class="loading-spinner"></div>
-        <p>Chargement des contenus...</p>
+
+    <!-- Loading : skeletons (12 au premier chargement, 6 pour la suite du scroll infini) -->
+    <ng-container *ngIf="isLoading">
+      <div class="movie-skeleton" *ngFor="let n of [1, 2, 3, 4, 5, 6]" aria-hidden="true">
+        <div class="skeleton-poster"></div>
+        <div class="skeleton-line"></div>
+        <div class="skeleton-line short"></div>
       </div>
-    </div>
+      <ng-container *ngIf="movies.length === 0 && tvShows.length === 0">
+ <div class="movie-skeleton" *ngFor="let n of [7, 8, 9, 10, 11, 12]" aria-hidden="true">
+   <div class="skeleton-poster"></div>
+   <div class="skeleton-line"></div>
+          <div class="skeleton-line short"></div>
+ </div>
+      </ng-container>
+      <p class="sr-only" role="status">Chargement des contenus…</p>
+    </ng-container>
 
     <div #scrollSentinel class="scroll-sentinel" aria-hidden="true"></div>
   </div>
