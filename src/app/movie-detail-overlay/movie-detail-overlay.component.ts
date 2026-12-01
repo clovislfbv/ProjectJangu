@@ -157,7 +157,12 @@ export class MovieDetailOverlayComponent implements OnChanges, OnInit, OnDestroy
         this.apiCall.getMovieVideos(movieId, { originalLanguage: this.movie?.original_language }).subscribe(async (response) => {
             const videos = response.results || [];
 
-            const trailerVideos = videos.filter((video: any) => video.type === 'Trailer');
+            const isPlayable = (video: any) => video.site === 'YouTube' || video.site === 'Vimeo';
+     const trailers = videos.filter((video: any) => video.type === 'Trailer' && isPlayable(video));
+     // No official trailer: fall back to teasers rather than showing nothing.
+     const trailerVideos = trailers.length > 0
+         ? trailers
+         : videos.filter((video: any) => video.type === 'Teaser' && isPlayable(video));
             
             // Get view counts for YouTube videos
             const videosWithViews = await Promise.all(trailerVideos.map(async (video: any) => {

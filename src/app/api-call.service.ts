@@ -897,12 +897,24 @@ export class ApiCallService {
             return this.http.get<MovieVideosResponse>(url);
         }
 
+        const options = (languageOrOptions && typeof languageOrOptions === 'object') ? languageOrOptions : undefined;
+ if (options) {
+     const preferredOriginal = options.originalLanguage;
+     return this.getWithLanguageFallback<MovieVideosResponse>(
+         (lang) => this.buildMovieVideosUrl(movieId, lang, preferredOriginal),
+  // A language only counts if it holds a playable trailer: a list made only of
+         // teasers/clips/featurettes must not stop the fallback to the next language.
+         (response) => this.hasPlayableTrailer(response),
+         this.getLanguageFallbacks(preferredOriginal),
+     );
+ }
+
         const originalLanguage = (languageOrOptions && typeof languageOrOptions === 'object')
             ? languageOrOptions.originalLanguage
             : undefined;
 
         return this.getWithLanguageFallback<MovieVideosResponse>(
-            (lang) => `${this.tmdbBaseUrl}/movie/${movieId}/videos?language=${lang}`,
+            (lang) => this.buildMovieVideosUrl(movieId, lang, originalLanguage),
             (response) => Array.isArray(response?.results) && response.results.length > 0,
             this.getLanguageFallbacks(originalLanguage),
         );
@@ -916,6 +928,29 @@ export class ApiCallService {
             (response) => response != null && response.runtime != null,
             this.getLanguageFallbacks(options?.originalLanguage),
         );
+    }
+
+    private buildMovieVideosUrl(movieId: number, lang: string, originalLanguage?: string): string {
+ const languages = this.getLanguageFallbacks(originalLanguage);
+        const base = `${this.tmdbBaseUrl}/movie/${movieId}/videos?language=${lang}`;
+        if (lang !== languages[languages.length - 1]) return base;
+
+        // TMDB only returns videos tagged with the requested language. On the last
+        // attempt, widen the search to every candidate language plus untagged videos.
+        const wideLanguages = Array.from(new Set([
+     ...languages.map(l => l.split('-')[0].toLowerCase()),
+     'en',
+     'null',
+ ])).join(',');
+        return `${base}&include_video_language=${wideLanguages}`;
+    }
+
+    /** True when the list holds a trailer that the overlay can actually play. */
+    private hasPlayableTrailer(response: MovieVideosResponse): boolean {
+        return Array.isArray(response?.results) && response.results.some(video =>
+     video.type === 'Trailer'
+     && !!video.key
+     && (video.site === 'YouTube' || video.site === 'Vimeo'));
     }
 
     getMovieOverview(movieId: number): Observable<string | null> {
