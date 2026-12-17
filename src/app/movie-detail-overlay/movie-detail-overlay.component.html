@@ -83,6 +83,16 @@
           <img [src]="webflixBaseUrl + '/Webflix.png'" alt="Webflix" />
           <span>Webflix</span>
       </a>
+      <a
+   *ngIf="areHiddenLinksUnlocked"
+          class="provider provider-pill"
+          [href]="'https://api.moviez.ac/' + movie.id"
+   target="_blank"
+   rel="noopener noreferrer"
+      >
+   <span aria-hidden="true">⚡</span>
+   <span>Moviez</span>
+      </a>
          </div>
   <ng-template #noProviders>
       <p *ngIf="streamingLinksLoaded" class="muted-text">{{ getNoStreamingFoundMessage() }}</p>
