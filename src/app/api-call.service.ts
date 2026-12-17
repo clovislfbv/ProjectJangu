@@ -290,6 +290,14 @@ export class ApiCallService {
 
     constructor(private http: HttpClient) {}
 
+    /** Vrai si l'URL Moviez répond 200 (titre disponible), faux sur 404 ou erreur réseau. */
+    checkMoviezAvailability(url: string): Observable<boolean> {
+ return this.http.get(url, { observe: 'response', responseType: 'text' }).pipe(
+     map(response => response.status === 200),
+     catchError(() => of(false)),
+        );
+    }
+
     private watchmodeSourceMetaCache?: Record<number, WatchmodeSourceMeta>;
 
     private hasEroticKeywords(movieId: number): Observable<boolean> {

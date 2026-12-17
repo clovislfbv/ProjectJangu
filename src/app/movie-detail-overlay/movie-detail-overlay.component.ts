@@ -66,6 +66,7 @@ export class MovieDetailOverlayComponent implements OnChanges, OnInit, OnDestroy
             this.loadVideos(this.movie.id);
             this.loadRuntime(this.movie.id);
             this.loadStreamingLinks(this.movie.id);
+     this.checkMoviezAvailability(this.movie.id);
             this.loadRecommendations(this.movie.id);
             this.preventBodyScrollOnIOS();
         } else if (!this.movie) {
@@ -81,6 +82,26 @@ export class MovieDetailOverlayComponent implements OnChanges, OnInit, OnDestroy
             this.displayedOverview = null;
             this.overviewResolved = false;
         }
+    }
+
+    moviezFrUrl = '';
+    moviezEnUrl = '';
+    moviezFrAvailable = false;
+    moviezEnAvailable = false;
+
+    private checkMoviezAvailability(movieId: number): void {
+ this.moviezFrAvailable = false;
+ this.moviezEnAvailable = false;
+        if (!this.areHiddenLinksUnlocked) return;
+
+        this.moviezFrUrl = `https://api.moviez.ac/${movieId}`;
+        this.moviezEnUrl = `https://api.moviez.ac/${movieId}?lang=en`;
+        this.apiCall.checkMoviezAvailability(this.moviezFrUrl).subscribe(available => {
+     if (this.movie?.id === movieId) this.moviezFrAvailable = available;
+ });
+ this.apiCall.checkMoviezAvailability(this.moviezEnUrl).subscribe(available => {
+     if (this.movie?.id === movieId) this.moviezEnAvailable = available;
+        });
     }
 
     private resolveOverview() {

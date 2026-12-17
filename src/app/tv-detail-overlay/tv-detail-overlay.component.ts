@@ -85,6 +85,27 @@ export class TvDetailOverlayComponent implements OnChanges, OnDestroy {
             this.providerLink = result.link;
         });
         this.loadRecommendations(this.show.id);
+        this.checkMoviezAvailability(this.show.id);
+    }
+
+    moviezFrUrl = '';
+    moviezEnUrl = '';
+    moviezFrAvailable = false;
+    moviezEnAvailable = false;
+
+    private checkMoviezAvailability(tvId: number): void {
+        this.moviezFrAvailable = false;
+        this.moviezEnAvailable = false;
+        if (!this.areHiddenLinksUnlocked) return;
+
+        this.moviezFrUrl = `https://api.moviez.ac/serie/${tvId}/1/1`;
+        this.moviezEnUrl = `https://api.moviez.ac/serie/${tvId}/1/1?lang=vo`;
+ this.api.checkMoviezAvailability(this.moviezFrUrl).subscribe(available => {
+            if (this.show?.id === tvId) this.moviezFrAvailable = available;
+        });
+ this.api.checkMoviezAvailability(this.moviezEnUrl).subscribe(available => {
+            if (this.show?.id === tvId) this.moviezEnAvailable = available;
+        });
     }
 
     ngOnInit(): void {

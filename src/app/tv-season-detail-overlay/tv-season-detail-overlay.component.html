@@ -47,6 +47,16 @@
          <span class="chip" *ngIf="episode.runtime">{{ episode.runtime }} min</span>
        </div>
        <p class="episode-overview">{{ episode.overview || 'Aucun résumé disponible.' }}</p>
+       <div class="episode-links" *ngIf="areHiddenLinksUnlocked && (isMoviezAvailable(episode, 'fr') || isMoviezAvailable(episode, 'vo'))">
+         <a *ngIf="isMoviezAvailable(episode, 'fr')" class="provider" [href]="moviezEpisodeUrl(episode, 'fr')" target="_blank" rel="noopener noreferrer">
+    <span class="provider-emoji" aria-hidden="true">⚡</span>
+    Moviez FR
+         </a>
+  <a *ngIf="isMoviezAvailable(episode, 'vo')" class="provider" [href]="moviezEpisodeUrl(episode, 'vo')" target="_blank" rel="noopener noreferrer">
+           <span class="provider-emoji" aria-hidden="true">⚡</span>
+    Moviez EN
+  </a>
+</div>
        <ng-container *ngIf="episodeOnlyActors(episode) as episodeActors">
          <div *ngIf="episodeActors.length" class="episode-guests">
     <h4 class="guests-title">Invités de cet épisode</h4>

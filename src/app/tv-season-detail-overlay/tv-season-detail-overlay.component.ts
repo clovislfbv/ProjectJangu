@@ -1,7 +1,15 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges } from '@angular/core';
+import { from, Subscription } from 'rxjs';
+import { map, mergeMap } from 'rxjs/operators';
 import { ApiCallService, CastMember, TvEpisode, TvSeasonDetails, TvSeasonSummary } from '../api-call.service';
 import { DialogA11yDirective } from '../dialog-a11y.directive';
+import { hasEnhancedExperienceEnabled } from '../user-preferences';
+
+type MoviezLang = 'fr' | 'vo';
+
+/** Nombre maximal de vérifications Moviez lancées en parallèle. */
+const MOVIEZ_CHECK_CONCURRENCY = 4;
 
 @Component({
     selector: 'app-tv-season-detail-overlay',
@@ -10,7 +18,7 @@ import { DialogA11yDirective } from '../dialog-a11y.directive';
     templateUrl: './tv-season-detail-overlay.component.html',
     styleUrls: ['../overlay.shared.css', './tv-season-detail-overlay.component.css'],
 })
-export class TvSeasonDetailOverlayComponent implements OnChanges {
+export class TvSeasonDetailOverlayComponent implements OnChanges, OnDestroy {
     @Input() tvId!: number;
     @Input() showName = '';
     @Input() season!: TvSeasonSummary;
@@ -21,8 +29,48 @@ export class TvSeasonDetailOverlayComponent implements OnChanges {
     details: TvSeasonDetails | null = null;
     isLoading = true;
     loadError = false;
+    /** Disponibilité Moviez par épisode, clé `${numéro}-${langue}`. */
+    moviezAvailable: Record<string, boolean> = {};
+    private moviezSubscription?: Subscription;
+
+    get areHiddenLinksUnlocked(): boolean {
+ return hasEnhancedExperienceEnabled();
+    }
 
     constructor(private api: ApiCallService) {}
+
+    moviezEpisodeUrl(episode: TvEpisode, lang: MoviezLang): string {
+        const base = `https://api.moviez.ac/serie/${this.tvId}/${this.season.season_number}/${episode.episode_number}`;
+        return lang === 'vo' ? `${base}?lang=vo&next=1` : `${base}?next=1`;
+    }
+
+    isMoviezAvailable(episode: TvEpisode, lang: MoviezLang): boolean {
+        return this.moviezAvailable[`${episode.episode_number}-${lang}`] === true;
+    }
+
+    private checkMoviezEpisodes(details: TvSeasonDetails): void {
+        this.moviezSubscription?.unsubscribe();
+        this.moviezAvailable = {};
+        if (!this.areHiddenLinksUnlocked) return;
+
+ const checks = details.episodes.flatMap(episode =>
+     (['fr', 'vo'] as MoviezLang[]).map(lang => ({ episode, lang })),
+        );
+        this.moviezSubscription = from(checks).pipe(
+     mergeMap(({ episode, lang }) =>
+         this.api.checkMoviezAvailability(this.moviezEpisodeUrl(episode, lang)).pipe(
+      map(available => ({ key: `${episode.episode_number}-${lang}`, available })),
+  ),
+  MOVIEZ_CHECK_CONCURRENCY,
+     ),
+        ).subscribe(({ key, available }) => {
+     this.moviezAvailable = { ...this.moviezAvailable, [key]: available };
+        });
+    }
+
+    ngOnDestroy(): void {
+        this.moviezSubscription?.unsubscribe();
+    }
 
     ngOnChanges(changes: SimpleChanges): void {
         if ((!changes['season'] && !changes['tvId']) || !this.tvId || this.season?.season_number == null) return;
@@ -30,7 +78,11 @@ export class TvSeasonDetailOverlayComponent implements OnChanges {
         this.isLoading = true;
         this.loadError = false;
         this.api.getTvSeasonDetails(this.tvId, this.season.season_number).subscribe({
-            next: details => { this.details = details; this.isLoading = false; },
+            next: details => {
+  this.details = details;
+         this.isLoading = false;
+         this.checkMoviezEpisodes(details);
+     },
             error: () => { this.loadError = true; this.isLoading = false; },
         });
     }

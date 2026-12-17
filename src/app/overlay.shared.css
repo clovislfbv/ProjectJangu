@@ -318,6 +318,12 @@
     border-color: var(--accent);
 }
 
+/* Emoji des liens Moviez : rapproché du titre (réduit l'écart du flex) */
+.provider-emoji {
+    margin-right: -0.3rem;
+    line-height: 1;
+}
+
 .provider img {
     width: 22px;
     height: 22px;

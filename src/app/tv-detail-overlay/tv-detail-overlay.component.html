@@ -66,9 +66,13 @@
      <img [src]="webflixBaseUrl + '/Webflix.png'" alt="Webflix">
      Webflix
           </a>
-   <a *ngIf="areHiddenLinksUnlocked" class="provider" [href]="'https://api.moviez.ac/serie/' + show.id" target="_blank" rel="noopener noreferrer">
-     <span aria-hidden="true">⚡</span>
-     Moviez
+   <a *ngIf="areHiddenLinksUnlocked && moviezFrAvailable" class="provider" [href]="moviezFrUrl" target="_blank" rel="noopener noreferrer">
+     <span class="provider-emoji" aria-hidden="true">⚡</span>
+     Moviez FR
+   </a>
+   <a *ngIf="areHiddenLinksUnlocked && moviezEnAvailable" class="provider" [href]="moviezEnUrl" target="_blank" rel="noopener noreferrer">
+     <span class="provider-emoji" aria-hidden="true">⚡</span>
+     Moviez EN
    </a>
         </div>
       </section>
