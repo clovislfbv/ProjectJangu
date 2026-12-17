@@ -94,7 +94,7 @@ export class MovieDetailOverlayComponent implements OnChanges, OnInit, OnDestroy
  this.moviezEnAvailable = false;
         if (!this.areHiddenLinksUnlocked) return;
 
-        this.moviezFrUrl = `https://api.moviez.ac/${movieId}`;
+        this.moviezFrUrl = `https://api.moviez.ac/${movieId}?lang=vf`;
         this.moviezEnUrl = `https://api.moviez.ac/${movieId}?lang=en`;
         this.apiCall.checkMoviezAvailability(this.moviezFrUrl).subscribe(available => {
      if (this.movie?.id === movieId) this.moviezFrAvailable = available;

@@ -41,7 +41,7 @@ export class TvSeasonDetailOverlayComponent implements OnChanges, OnDestroy {
 
     moviezEpisodeUrl(episode: TvEpisode, lang: MoviezLang): string {
         const base = `https://api.moviez.ac/serie/${this.tvId}/${this.season.season_number}/${episode.episode_number}`;
-        return lang === 'vo' ? `${base}?lang=vo&next=1` : `${base}?next=1`;
+        return lang === 'vo' ? `${base}?lang=vo&next=1` : `${base}?lang=vf&next=1`;
     }
 
     isMoviezAvailable(episode: TvEpisode, lang: MoviezLang): boolean {

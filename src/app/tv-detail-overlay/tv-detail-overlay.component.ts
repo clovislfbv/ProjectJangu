@@ -98,7 +98,7 @@ export class TvDetailOverlayComponent implements OnChanges, OnDestroy {
         this.moviezEnAvailable = false;
         if (!this.areHiddenLinksUnlocked) return;
 
-        this.moviezFrUrl = `https://api.moviez.ac/serie/${tvId}/1/1`;
+        this.moviezFrUrl = `https://api.moviez.ac/serie/${tvId}/1/1?lang=vf`;
         this.moviezEnUrl = `https://api.moviez.ac/serie/${tvId}/1/1?lang=vo`;
  this.api.checkMoviezAvailability(this.moviezFrUrl).subscribe(available => {
             if (this.show?.id === tvId) this.moviezFrAvailable = available;
