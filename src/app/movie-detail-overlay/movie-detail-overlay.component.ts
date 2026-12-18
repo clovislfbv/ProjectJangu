@@ -1,7 +1,7 @@
 import { Component, Input, Output, EventEmitter, OnChanges, SimpleChanges, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import { ApiCallService, CastMember, Movie, MovieDetailsResponse, StreamingLink } from '../api-call.service';
+import { ApiCallService, CastMember, Movie, MovieDetailsResponse, MovieReview, StreamingLink } from '../api-call.service';
 import { Genre } from '../api-call.service';
 import { ShareButtonComponent } from '../share-button/share-button.component';
 import { MovixUrlService } from '../movix-url';
@@ -9,6 +9,14 @@ import { WebflixUrlService } from '../webflix-url';
 import { hasEnhancedExperienceEnabled } from '../user-preferences';
 import { Subscription } from 'rxjs';
 import { DialogA11yDirective } from '../dialog-a11y.directive';
+import { REVIEW_LABELS, ReviewLabels } from './review-labels';
+
+/** Au-delà de cette longueur, un avis est replié avec un bouton « Lire la suite ». */
+const REVIEW_PREVIEW_LENGTH = 400;
+/** Nombre d'avis affichés avant le bouton « Voir plus d'avis ». */
+const REVIEWS_INITIAL_COUNT = 3;
+
+type TranslationStatus = 'loading' | 'done' | 'error';
 
 @Component({
     selector: 'app-movie-detail-overlay',
@@ -34,6 +42,16 @@ export class MovieDetailOverlayComponent implements OnChanges, OnInit, OnDestroy
     streamingLinksLoaded = false;
     recommendations: Movie[] = [];
     recommendationsLoaded = false;
+    reviews: MovieReview[] = [];
+    reviewsLoaded = false;
+    totalReviews = 0;
+    showAllReviews = false;
+    private expandedReviewIds = new Set<string>();
+    /** Traductions des avis, par id d'avis. */
+    private translations = new Map<string, { status: TranslationStatus; text?: string }>();
+    /** Avis traduits pour lesquels l'utilisateur a choisi d'afficher l'original. */
+    private originalShownIds = new Set<string>();
+    private translationSubscriptions = new Subscription();
     movixBaseUrl: string | null;
     webflixBaseUrl: string;
     private movixUrlSubscription?: Subscription;
@@ -68,6 +86,7 @@ export class MovieDetailOverlayComponent implements OnChanges, OnInit, OnDestroy
             this.loadStreamingLinks(this.movie.id);
      this.checkMoviezAvailability(this.movie.id);
             this.loadRecommendations(this.movie.id);
+            this.loadReviews(this.movie.id);
             this.preventBodyScrollOnIOS();
         } else if (!this.movie) {
             this.restoreBodyScrollOnIOS();
@@ -78,6 +97,7 @@ export class MovieDetailOverlayComponent implements OnChanges, OnInit, OnDestroy
             this.streamingLinksLoaded = false;
             this.recommendations = [];
             this.recommendationsLoaded = false;
+            this.resetReviews();
 
             this.displayedOverview = null;
             this.overviewResolved = false;
@@ -131,6 +151,7 @@ export class MovieDetailOverlayComponent implements OnChanges, OnInit, OnDestroy
     ngOnDestroy(): void {
         this.movixUrlSubscription?.unsubscribe();
         this.webflixUrlSubscription?.unsubscribe();
+        this.translationSubscriptions.unsubscribe();
         // Browser back/forward navigation removes the overlay through *ngIf
         // without calling closeOverlay(), so always restore page scrolling.
         this.restoreBodyScrollOnIOS();
@@ -257,6 +278,207 @@ export class MovieDetailOverlayComponent implements OnChanges, OnInit, OnDestroy
                 this.recommendationsLoaded = true;
             },
         });
+    }
+
+    // ---------- Avis des utilisateurs ----------
+
+    /** Langue de l'utilisateur (ISO 639-1), cible des traductions. */
+    get userLanguage(): string {
+        return this.apiCall.getUserLanguageCode();
+    }
+
+    private resetReviews() {
+        this.reviews = [];
+        this.reviewsLoaded = false;
+        this.totalReviews = 0;
+        this.showAllReviews = false;
+        this.expandedReviewIds.clear();
+        this.translations.clear();
+        this.originalShownIds.clear();
+        this.translationSubscriptions.unsubscribe();
+        this.translationSubscriptions = new Subscription();
+    }
+
+    private loadReviews(movieId: number) {
+        this.resetReviews();
+        this.apiCall.getAllMovieReviews(movieId, this.movie?.original_language).subscribe({
+            next: (reviews) => {
+                if (this.movie?.id !== movieId) return;
+                this.reviews = reviews.filter((review) => review.content?.trim());
+                this.totalReviews = this.reviews.length;
+                this.reviewsLoaded = true;
+                this.translateVisibleReviews();
+            },
+            error: () => {
+                if (this.movie?.id !== movieId) return;
+                this.reviews = [];
+                this.reviewsLoaded = true;
+            },
+        });
+    }
+
+    get visibleReviews(): MovieReview[] {
+        return this.showAllReviews ? this.reviews : this.reviews.slice(0, REVIEWS_INITIAL_COUNT);
+    }
+
+    get hasMoreReviews(): boolean {
+        return this.reviews.length > REVIEWS_INITIAL_COUNT;
+    }
+
+    toggleAllReviews() {
+        this.showAllReviews = !this.showAllReviews;
+        this.translateVisibleReviews();
+    }
+
+    /** Note moyenne des avis qui en donnent une (sur 10), ou null. */
+    get reviewsAverageRating(): number | null {
+        const ratings = this.reviews
+            .map((review) => review.author_details?.rating)
+            .filter((rating): rating is number => typeof rating === 'number' && rating > 0);
+        if (ratings.length === 0) return null;
+        return ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length;
+    }
+
+    trackReview(_index: number, review: MovieReview): string {
+        return review.id;
+    }
+
+    // ----- Traduction -----
+
+    /** Un avis est traduit s'il n'est pas dans la langue de l'utilisateur. */
+    needsTranslation(review: MovieReview): boolean {
+        return !!review.iso_639_1 && review.iso_639_1 !== this.userLanguage;
+    }
+
+    /** Traduit les avis affichés (les traductions sont demandées au fur et à mesure). */
+    private translateVisibleReviews() {
+        for (const review of this.visibleReviews) {
+            if (this.needsTranslation(review) && !this.translations.has(review.id)) {
+                this.requestTranslation(review);
+            }
+        }
+    }
+
+    private requestTranslation(review: MovieReview) {
+        const movieId = this.movie?.id;
+        this.translations.set(review.id, { status: 'loading' });
+        this.translationSubscriptions.add(
+            this.apiCall
+                .translateText(review.content.trim(), review.iso_639_1!, this.userLanguage)
+                .subscribe({
+                    next: (text) => {
+                        if (this.movie?.id !== movieId) return;
+                        this.translations.set(review.id, { status: 'done', text });
+                    },
+                    error: () => {
+                        if (this.movie?.id !== movieId) return;
+                        this.translations.set(review.id, { status: 'error' });
+                    },
+                }),
+        );
+    }
+
+    retryTranslation(review: MovieReview) {
+        this.requestTranslation(review);
+    }
+
+    getTranslationStatus(review: MovieReview): TranslationStatus | null {
+        return this.translations.get(review.id)?.status ?? null;
+    }
+
+    /** Vrai quand c'est la traduction qui est affichée (et non l'original). */
+    isShowingTranslation(review: MovieReview): boolean {
+        return this.getTranslationStatus(review) === 'done' && !this.originalShownIds.has(review.id);
+    }
+
+    /** Bascule entre la version traduite et la version originale de l'avis. */
+    toggleOriginal(review: MovieReview) {
+        if (this.originalShownIds.has(review.id)) {
+            this.originalShownIds.delete(review.id);
+        } else {
+            this.originalShownIds.add(review.id);
+        }
+    }
+
+    /** Langue du texte affiché, pour l'attribut `lang` (lecteurs d'écran, césure). */
+    getDisplayedLanguage(review: MovieReview): string | null {
+        return this.isShowingTranslation(review) ? this.userLanguage : (review.iso_639_1 ?? null);
+    }
+
+    private getDisplayedContent(review: MovieReview): string {
+        const translated = this.translations.get(review.id)?.text;
+        return (this.isShowingTranslation(review) && translated ? translated : review.content ?? '').trim();
+    }
+
+    /** Nom de la langue dans la langue de l'utilisateur (ex. « anglais »). */
+    getLanguageName(code: string | undefined): string {
+        if (!code) return '';
+        try {
+            return new Intl.DisplayNames([this.userLanguage], { type: 'language' }).of(code) ?? code;
+        } catch {
+            return code.toUpperCase();
+        }
+    }
+
+    getTranslatedFromLabel(review: MovieReview): string {
+        return this.getReviewLabels().translatedFrom(this.getLanguageName(review.iso_639_1));
+    }
+
+    getOriginalLabel(review: MovieReview): string {
+        return this.getReviewLabels().original(this.getLanguageName(review.iso_639_1));
+    }
+
+    // ----- Texte, auteur, avatar -----
+
+    isReviewLong(review: MovieReview): boolean {
+        return this.getDisplayedContent(review).length > REVIEW_PREVIEW_LENGTH;
+    }
+
+    isReviewExpanded(review: MovieReview): boolean {
+        return this.expandedReviewIds.has(review.id);
+    }
+
+    toggleReview(review: MovieReview) {
+        if (this.expandedReviewIds.has(review.id)) {
+            this.expandedReviewIds.delete(review.id);
+        } else {
+            this.expandedReviewIds.add(review.id);
+        }
+    }
+
+    getReviewText(review: MovieReview): string {
+        const content = this.getDisplayedContent(review);
+        if (!this.isReviewLong(review) || this.isReviewExpanded(review)) return content;
+        const cut = content.slice(0, REVIEW_PREVIEW_LENGTH);
+        const lastSpace = cut.lastIndexOf(' ');
+        return `${(lastSpace > REVIEW_PREVIEW_LENGTH * 0.6 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`;
+    }
+
+    getReviewAuthor(review: MovieReview): string {
+        return (
+            review.author_details?.name?.trim() ||
+            review.author?.trim() ||
+            review.author_details?.username?.trim() ||
+            this.getReviewLabels().anonymous
+        );
+    }
+
+    getReviewInitial(review: MovieReview): string {
+        return this.getReviewAuthor(review).charAt(0).toUpperCase();
+    }
+
+    /**
+     * TMDB renvoie soit un chemin d'image (« /abc.jpg »), soit une ancienne URL
+     * Gravatar préfixée d'un slash (« /https://secure.gravatar.com/... »).
+     */
+    getReviewAvatarUrl(review: MovieReview): string | null {
+        const path = review.author_details?.avatar_path;
+        if (!path) return null;
+        if (/^\/https?:\/\//.test(path)) return path.slice(1);
+        return `https://image.tmdb.org/t/p/w92${path}`;
+    }
+    getReviewLabels(): ReviewLabels {
+        return REVIEW_LABELS[this.userLanguage] ?? REVIEW_LABELS['en'];
     }
 
     getRecommendationsLabel(): string {

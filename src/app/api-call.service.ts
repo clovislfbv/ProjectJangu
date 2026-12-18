@@ -1,7 +1,20 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { forkJoin, Observable, of, throwError } from 'rxjs';
-import { catchError, map, switchMap } from 'rxjs/operators';
+import { forkJoin, from, Observable, of, throwError } from 'rxjs';
+import { catchError, map, mergeMap, shareReplay, switchMap, toArray } from 'rxjs/operators';
+
+/**
+ * Langues interrogées pour les avis TMDB (en plus de celle de l'utilisateur et de la
+ * langue originale du film). TMDB ne renvoie que les avis de la langue demandée.
+ */
+export const REVIEW_LANGUAGES = [
+    'en', 'fr', 'es', 'pt', 'de', 'it', 'nl', 'pl', 'ru', 'uk', 'tr', 'sv', 'da', 'no', 'fi',
+    'cs', 'hu', 'ro', 'el', 'he', 'ar', 'fa', 'hi', 'ja', 'ko', 'zh', 'th', 'id', 'vi',
+];
+/** Garde-fou : nombre maximal de pages d'avis chargées par langue (20 avis par page). */
+const MAX_REVIEW_PAGES_PER_LANGUAGE = 10;
+/** Nombre de requêtes TMDB simultanées pour charger les avis. */
+const REVIEW_REQUEST_CONCURRENCY = 6;
 
 export const EXCLUDED_TV_GENRE_IDS = new Set([16, 10763, 10764, 10766, 10767]);
 
@@ -219,6 +232,31 @@ export interface MovieOverviewResponse {
     overview?: string | null;
 }
 
+export interface MovieReview {
+    id: string;
+    author: string;
+    author_details?: {
+        name?: string;
+        username?: string;
+        avatar_path?: string | null;
+        rating?: number | null;
+    };
+    content: string;
+    /** Langue de l'avis (ISO 639-1), déduite de la requête TMDB qui l'a renvoyé. */
+    iso_639_1?: string;
+    created_at: string;
+    updated_at?: string;
+    url?: string;
+}
+
+export interface MovieReviewsResponse {
+    id: number;
+    page: number;
+    results: MovieReview[];
+    total_pages: number;
+    total_results: number;
+}
+
 export interface WatchProvider {
     provider_id: number;
     provider_name: string;
@@ -285,6 +323,9 @@ export interface StreamingLink {
 })
 export class ApiCallService {
     private readonly tmdbBaseUrl = '/api/tmdb/3';
+    private readonly translateUrl = '/api/translate';
+    private readonly reviewsCache = new Map<number, Observable<MovieReview[]>>();
+    private readonly translationCache = new Map<string, Observable<string>>();
     private readonly watchmodeBaseUrl = '/api/watchmode/v1';
     private readonly youtubeBaseUrl = '/api/youtube/v3';
 
@@ -698,6 +739,95 @@ export class ApiCallService {
             (language) => `${this.tmdbBaseUrl}/movie/${movieId}/recommendations?language=${language}&page=${page}`,
             (response) => Array.isArray(response?.results) && response.results.length > 0,
             this.getLanguageFallbacks(),
+        );
+    }
+
+    /** Code de langue (ISO 639-1) de l'utilisateur, ex. « fr ». */
+    getUserLanguageCode(): string {
+        return this.getUserLanguageTag().split('-')[0].toLowerCase();
+    }
+
+    /**
+     * Tous les avis TMDB d'un film, toutes langues et toutes pages confondues.
+     * TMDB filtre les avis par langue (sans option « toutes ») : on interroge la langue de
+     * l'utilisateur, la langue originale du film et les langues de REVIEW_LANGUAGES.
+     * Chaque avis reçoit `iso_639_1` = langue qui l'a renvoyé. Résultat mis en cache par film.
+     */
+    getAllMovieReviews(movieId: number, originalLanguage?: string): Observable<MovieReview[]> {
+        const cached = this.reviewsCache.get(movieId);
+        if (cached) return cached;
+
+        const userLanguage = this.getUserLanguageCode();
+        const original = (originalLanguage ?? '').trim().toLowerCase().split('-')[0];
+        const languages = [...new Set([userLanguage, original, ...REVIEW_LANGUAGES])]
+            .filter((language) => /^[a-z]{2,3}$/.test(language));
+
+        const fetchPage = (language: string, page: number) =>
+            this.http
+                .get<MovieReviewsResponse>(`${this.tmdbBaseUrl}/movie/${movieId}/reviews?language=${language}&page=${page}`)
+                .pipe(catchError(() => of(null)));
+
+        const fetchLanguage = (language: string): Observable<MovieReview[]> =>
+            fetchPage(language, 1).pipe(
+                switchMap((first) => {
+                    const totalPages = Math.min(first?.total_pages ?? 0, MAX_REVIEW_PAGES_PER_LANGUAGE);
+                    const otherPages = Array.from({ length: Math.max(0, totalPages - 1) }, (_, index) =>
+                        fetchPage(language, index + 2),
+                    );
+                    return (otherPages.length > 0 ? forkJoin(otherPages) : of([])).pipe(
+                        map((pages) =>
+                            [first, ...pages]
+                                .flatMap((page) => page?.results ?? [])
+                                .map((review) => ({ ...review, iso_639_1: language })),
+                        ),
+                    );
+                }),
+            );
+
+        const request$ = from(languages).pipe(
+            mergeMap(fetchLanguage, REVIEW_REQUEST_CONCURRENCY),
+            toArray(),
+            map((groups) => {
+                const seenIds = new Set<string>();
+                const reviews = groups.flat().filter((review) => {
+                    if (seenIds.has(review.id)) return false;
+                    seenIds.add(review.id);
+                    return true;
+                });
+                // Avis dans la langue de l'utilisateur d'abord, puis du plus récent au plus ancien.
+                return reviews.sort((a, b) => {
+                    const aOther = a.iso_639_1 === userLanguage ? 0 : 1;
+                    const bOther = b.iso_639_1 === userLanguage ? 0 : 1;
+                    return aOther - bOther || Date.parse(b.created_at) - Date.parse(a.created_at);
+                });
+            }),
+            shareReplay(1),
+        );
+        this.reviewsCache.set(movieId, request$);
+        return request$;
+    }
+
+    /**
+     * Traduit un texte via /api/translate (Workers AI). Les codes de langue sont ISO 639-1.
+     * Les traductions réussies sont mises en cache ; une erreur permet de réessayer.
+     */
+    translateText(text: string, source: string, target: string): Observable<string> {
+        const key = `${source}|${target}|${text}`;
+        let request$ = this.translationCache.get(key);
+        if (!request$) {
+            request$ = this.http
+                .post<{ translatedText: string }>(this.translateUrl, { text, source, target })
+                .pipe(
+                    map((response) => response.translatedText),
+                    shareReplay(1),
+            );
+            this.translationCache.set(key, request$);
+        }
+        return request$.pipe(
+            catchError((error) => {
+                this.translationCache.delete(key);
+                return throwError(() => error);
+            }),
         );
     }
 

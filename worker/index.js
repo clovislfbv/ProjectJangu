@@ -1,3 +1,5 @@
+import { TRANSLATION_MODEL, parseTranslateBody, translateText, translationCacheKey } from './translate.mjs';
+
 const API_ROUTES = [
   { prefix: '/api/tmdb', origin: 'https://api.themoviedb.org', secret: 'TMDB_BEARER_TOKEN', auth: 'bearer' },
   { prefix: '/api/youtube', origin: 'https://www.googleapis.com', secret: 'YOUTUBE_API_KEY', auth: 'key' },
@@ -109,11 +111,46 @@ async function checkMovixOfficialUrl() {
   }
 }
 
+// --- Traduction (avis des utilisateurs) ------------------------------------
+// POST /api/translate { text, source, target } -> { translatedText }
+// Les traductions sont mises en cache (Cache API) pour ne pas repayer l'inférence.
+async function handleTranslate(request, env, ctx) {
+  if (request.method !== 'POST') return apiResponse('Method not allowed', 405);
+  if (!env.AI) return apiResponse('Missing Workers AI binding: AI', 500);
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return apiResponse('Invalid JSON body', 400);
+  }
+  const params = parseTranslateBody(body);
+  if (params.error) return apiResponse(params.error, 400);
+
+  const cache = caches.default;
+  const cacheKey = new Request(`https://translate.cache/${await translationCacheKey(params)}`);
+  const cached = await cache.match(cacheKey);
+  if (cached) return cached;
+
+  try {
+    const translatedText = await translateText((input) => env.AI.run(TRANSLATION_MODEL, input), params);
+    const response = Response.json({ translatedText }, {
+      headers: { 'Cache-Control': 'public, max-age=2592000' },
+    });
+    ctx?.waitUntil(cache.put(cacheKey, response.clone()));
+    return response;
+  } catch (error) {
+    console.error('Translation failed', error);
+    return apiResponse('Translation failed', 502);
+  }
+}
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const pathname = new URL(request.url).pathname;
     if (pathname === '/api/movix-url') return checkMovixOfficialUrl();
     if (pathname === '/api/webflix-url') return checkWebflixOfficialUrl();
+    if (pathname === '/api/translate') return handleTranslate(request, env, ctx);
 
     const apiRoute = API_ROUTES.find(({ prefix }) =>
       pathname === prefix || pathname.startsWith(`${prefix}/`)
