@@ -1,0 +1,88 @@
+<section *ngIf="reviewsLoaded" class="section reviews" aria-labelledby="reviews-title">
+    <div class="reviews-header">
+        <h2 id="reviews-title" class="section-title">
+            {{ getReviewLabels().title }}
+     <span *ngIf="totalReviews > 0" class="reviews-count">({{ totalReviews }})</span>
+        </h2>
+        <span *ngIf="reviewsAverageRating as average" class="chip rating">★ {{ average | number: '1.1-1' }}</span>
+        <select
+     *ngIf="reviews.length > 1"
+     class="reviews-sort-select"
+            [attr.aria-label]="getReviewLabels().sortBy"
+     (change)="setReviewSort($any($event.target).value)"
+        >
+     <option *ngFor="let option of reviewSortOptions" [value]="option" [selected]="option === reviewSort">{{ getReviewSortLabel(option) }}</option>
+ </select>
+    </div>
+
+    <ul *ngIf="reviews.length > 0; else noReviews" class="review-list">
+        <li *ngFor="let review of visibleReviews; trackBy: trackReview" class="review-card">
+     <header class="review-head">
+  <img
+      *ngIf="getReviewAvatarUrl(review) as avatarUrl; else initialAvatar"
+      class="review-avatar"
+      [src]="avatarUrl"
+      alt=""
+      loading="lazy"
+      referrerpolicy="no-referrer"
+         />
+         <ng-template #initialAvatar>
+      <span class="review-avatar review-avatar-initial" aria-hidden="true">{{ getReviewInitial(review) }}</span>
+  </ng-template>
+         <div class="review-meta">
+      <span class="review-author">{{ getReviewAuthor(review) }}</span>
+      <time class="review-date" [attr.datetime]="review.created_at">{{ review.created_at | date: 'longDate' }}</time>
+  </div>
+         <span *ngIf="review.author_details?.rating" class="review-rating">
+      <span aria-hidden="true">★</span> {{ review.author_details?.rating }}<span class="review-rating-max">/10</span>
+         </span>
+            </header>
+
+     <div *ngIf="needsTranslation(review)" class="review-translation" [ngSwitch]="getTranslationStatus(review)">
+  <svg class="review-translation-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h9M8.5 3v2M6 5c.8 3.6 3.2 6.4 6 8M11 5c-.8 3.6-3.4 6.6-7 8.5M13 20l4-9 4 9M14.3 17h5.4"></path></svg>
+  <span *ngSwitchCase="'loading'" class="review-translation-status" role="status">{{ getReviewLabels().translating }}</span>
+         <ng-container *ngSwitchCase="'done'">
+      <span class="review-translation-status">{{ isShowingTranslation(review) ? getTranslatedFromLabel(review) : getOriginalLabel(review) }}</span>
+      <span aria-hidden="true">·</span>
+      <button type="button" class="link-btn" (click)="toggleOriginal(review)">
+   {{ isShowingTranslation(review) ? getReviewLabels().showOriginal : getReviewLabels().showTranslation }}
+      </button>
+         </ng-container>
+         <ng-container *ngSwitchCase="'error'">
+      <span class="review-translation-status">{{ getReviewLabels().translationError }}</span>
+      <span aria-hidden="true">·</span>
+      <button type="button" class="link-btn" (click)="retryTranslation(review)">{{ getReviewLabels().retry }}</button>
+         </ng-container>
+     </div>
+            <div class="review-content" [class.is-translating]="getTranslationStatus(review) === 'loading'" [attr.lang]="getDisplayedLanguage(review)" [innerHTML]="getReviewHtml(review)" (click)="onReviewContentClick($event)" (keydown)="onReviewContentKeydown($event)"></div>
+
+     <div class="review-actions">
+  <button
+      *ngIf="isReviewLong(review)"
+      type="button"
+      class="link-btn"
+      [attr.aria-expanded]="isReviewExpanded(review)"
+      (click)="toggleReview(review)"
+  >
+      {{ isReviewExpanded(review) ? getReviewLabels().readLess : getReviewLabels().readMore }}
+         </button>
+         <a *ngIf="review.url" class="link-btn" [href]="review.url" target="_blank" rel="noopener noreferrer">
+      {{ getReviewLabels().source }}
+  </a>
+            </div>
+ </li>
+    </ul>
+
+    <button
+ *ngIf="hasMoreReviews"
+        type="button"
+        class="reviews-toggle"
+        (click)="toggleAllReviews()"
+    >
+ {{ showAllReviews ? getReviewLabels().showLess : getReviewLabels().showMore }}
+    </button>
+
+    <ng-template #noReviews>
+        <p class="muted-text">{{ getNoReviewsLabel() }}</p>
+    </ng-template>
+</section>

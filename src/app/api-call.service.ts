@@ -324,7 +324,8 @@ export interface StreamingLink {
 export class ApiCallService {
     private readonly tmdbBaseUrl = '/api/tmdb/3';
     private readonly translateUrl = '/api/translate';
-    private readonly reviewsCache = new Map<number, Observable<MovieReview[]>>();
+    /** Avis déjà demandés, par type et identifiant (« movie:550 », « tv:1399 »). */
+    private readonly reviewsCache = new Map<string, Observable<MovieReview[]>>();
     private readonly translationCache = new Map<string, Observable<string>>();
     private readonly watchmodeBaseUrl = '/api/watchmode/v1';
     private readonly youtubeBaseUrl = '/api/youtube/v3';
@@ -754,7 +755,17 @@ export class ApiCallService {
      * Chaque avis reçoit `iso_639_1` = langue qui l'a renvoyé. Résultat mis en cache par film.
      */
     getAllMovieReviews(movieId: number, originalLanguage?: string): Observable<MovieReview[]> {
-        const cached = this.reviewsCache.get(movieId);
+        return this.getAllReviews('movie', movieId, originalLanguage);
+    }
+
+    /** Tous les avis TMDB d'une série (même principe que `getAllMovieReviews`). */
+    getAllTvReviews(tvId: number, originalLanguage?: string): Observable<MovieReview[]> {
+        return this.getAllReviews('tv', tvId, originalLanguage);
+    }
+
+    private getAllReviews(kind: 'movie' | 'tv', mediaId: number, originalLanguage?: string): Observable<MovieReview[]> {
+        const cacheKey = `${kind}:${mediaId}`;
+        const cached = this.reviewsCache.get(cacheKey);
         if (cached) return cached;
 
         const userLanguage = this.getUserLanguageCode();
@@ -764,7 +775,7 @@ export class ApiCallService {
 
         const fetchPage = (language: string, page: number) =>
             this.http
-                .get<MovieReviewsResponse>(`${this.tmdbBaseUrl}/movie/${movieId}/reviews?language=${language}&page=${page}`)
+                .get<MovieReviewsResponse>(`${this.tmdbBaseUrl}/${kind}/${mediaId}/reviews?language=${language}&page=${page}`)
                 .pipe(catchError(() => of(null)));
 
         const fetchLanguage = (language: string): Observable<MovieReview[]> =>
@@ -803,7 +814,7 @@ export class ApiCallService {
             }),
             shareReplay(1),
         );
-        this.reviewsCache.set(movieId, request$);
+        this.reviewsCache.set(cacheKey, request$);
         return request$;
     }
 

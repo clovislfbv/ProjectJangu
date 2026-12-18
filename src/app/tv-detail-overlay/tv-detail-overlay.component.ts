@@ -9,11 +9,12 @@ import { WebflixUrlService } from '../webflix-url';
 import { hasEnhancedExperienceEnabled } from '../user-preferences';
 import { Subscription } from 'rxjs';
 import { DialogA11yDirective } from '../dialog-a11y.directive';
+import { ReviewsSectionComponent } from '../reviews-section/reviews-section.component';
 
 @Component({
     selector: 'app-tv-detail-overlay',
     standalone: true,
-    imports: [CommonModule, TvSeasonDetailOverlayComponent, ShareButtonComponent, DialogA11yDirective],
+    imports: [CommonModule, TvSeasonDetailOverlayComponent, ShareButtonComponent, DialogA11yDirective, ReviewsSectionComponent],
     templateUrl: './tv-detail-overlay.component.html',
     styleUrls: ['../overlay.shared.css', './tv-detail-overlay.component.css'],
 })

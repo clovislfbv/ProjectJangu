@@ -1,0 +1,240 @@
+/*
+ * Le design de base vient de ../overlay.shared.css.
+ * Styles de la section « Avis des utilisateurs » (mêmes règles que l'overlay des films).
+ */
+:host {
+    display: block;
+}
+
+.reviews-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    margin-bottom: 0.75rem;
+}
+
+.reviews-header .section-title {
+    margin: 0;
+}
+
+.reviews-count {
+    color: var(--text-muted);
+    font-weight: 500;
+}
+
+.reviews-sort-select {
+    margin-left: auto;
+    padding: 0.3rem 0.6rem;
+    border: 1px solid rgba(127, 127, 127, 0.4);
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+.reviews-sort-select option {
+    background: #fff;
+    color: #111;
+}
+
+.review-list {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.review-card {
+    padding: 1rem 1.1rem;
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+    box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.review-head {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.6rem;
+}
+
+.review-avatar {
+    flex: 0 0 auto;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--border);
+}
+
+.review-avatar-initial {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text);
+    font-weight: 700;
+}
+
+.review-meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.review-author {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.review-date {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+}
+
+.review-rating {
+    flex: 0 0 auto;
+    color: var(--star);
+    font-weight: 700;
+}
+
+.review-rating-max {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+
+.review-content {
+    margin: 0;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+/* Contenu Markdown/LaTeX injecté via [innerHTML] : hors de l'encapsulation Angular. */
+.review-content ::ng-deep > :first-child { margin-top: 0; }
+.review-content ::ng-deep > :last-child { margin-bottom: 0; }
+.review-content ::ng-deep p,
+.review-content ::ng-deep ul,
+.review-content ::ng-deep ol,
+.review-content ::ng-deep blockquote,
+.review-content ::ng-deep pre { margin: 0 0 0.6rem; }
+.review-content ::ng-deep ul,
+.review-content ::ng-deep ol { padding-left: 1.4rem; }
+.review-content ::ng-deep h1,
+.review-content ::ng-deep h2,
+.review-content ::ng-deep h3,
+.review-content ::ng-deep h4,
+.review-content ::ng-deep h5,
+.review-content ::ng-deep h6 { font-size: 1.05rem; font-weight: 700; margin: 0.8rem 0 0.4rem; }
+.review-content ::ng-deep a { color: var(--accent, #7cb7ff); text-decoration: underline; }
+.review-content ::ng-deep blockquote { padding-left: 0.8rem; border-left: 3px solid currentColor; opacity: 0.85; }
+.review-content ::ng-deep code { padding: 0.1rem 0.3rem; border-radius: 4px; background: rgba(127, 127, 127, 0.2); font-size: 0.9em; }
+.review-content ::ng-deep pre { padding: 0.6rem; overflow-x: auto; border-radius: 6px; background: rgba(127, 127, 127, 0.2); }
+.review-content ::ng-deep pre code { padding: 0; background: none; }
+/* Spoilers : masque opaque tant qu'on n'a pas cliqué dessus. */
+.review-content ::ng-deep .spoiler { padding: 0 0.2rem; border-radius: 4px; background: rgba(127, 127, 127, 0.2); }
+.review-content ::ng-deep .spoiler:not(.is-revealed) {
+    cursor: pointer;
+    color: transparent;
+    background: #6b7280;
+    text-decoration: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+.review-content ::ng-deep .spoiler:not(.is-revealed) * {
+    color: transparent !important;
+    background: none !important;
+    border-color: transparent !important;
+    text-shadow: none !important;
+    text-decoration: none !important;
+    pointer-events: none;
+}
+.review-content ::ng-deep .spoiler:not(.is-revealed):hover,
+.review-content ::ng-deep .spoiler:not(.is-revealed):focus-visible { background: #7c8492; }
+.review-content ::ng-deep .math-block { margin: 0.6rem 0; overflow-x: auto; overflow-y: hidden; }
+
+.review-content.is-translating {
+    opacity: 0.6;
+}
+
+/* Mention « Traduit de … · Voir l'original » */
+.review-translation {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    margin-bottom: 0.5rem;
+    color: var(--text-muted);
+    font-size: 0.82rem;
+}
+
+.review-translation-icon {
+    flex: 0 0 auto;
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.review-translation .link-btn {
+    font-size: inherit;
+}
+
+.review-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-top: 0.5rem;
+}
+
+.review-actions:empty {
+    display: none;
+}
+
+.link-btn {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    font: inherit;
+    font-size: 0.9rem;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.link-btn:hover {
+    text-decoration: underline;
+}
+
+.link-btn:focus-visible,
+.reviews-toggle:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+}
+
+.reviews-toggle {
+    margin-top: 0.75rem;
+    padding: 0.45rem 1rem;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--surface-2);
+    box-shadow: inset 0 0 0 1px var(--border);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: background var(--transition);
+}
+
+.reviews-toggle:hover {
+    background: var(--border);
+}

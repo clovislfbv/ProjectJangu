@@ -2,6 +2,8 @@
 export interface ReviewLabels {
     title: string;
     none: string;
+    /** Même message que `none`, pour une série. */
+    noneTv: string;
     readMore: string;
     readLess: string;
     showMore: string;
@@ -43,6 +45,7 @@ export const REVIEW_LABELS: Record<string, ReviewLabels> = {
         sortBest: 'Mieux notés d’abord',
         sortWorst: 'Moins bien notés d’abord',
         none: 'Aucun avis pour ce film pour le moment',
+        noneTv: 'Aucun avis pour cette série pour le moment',
         readMore: 'Lire la suite',
         readLess: 'Réduire',
         showMore: 'Voir tous les avis',
@@ -66,6 +69,7 @@ export const REVIEW_LABELS: Record<string, ReviewLabels> = {
         sortBest: 'Highest rated first',
         sortWorst: 'Lowest rated first',
         none: 'No reviews for this movie yet',
+ noneTv: 'No reviews for this series yet',
         readMore: 'Read more',
         readLess: 'Show less',
         showMore: 'Show all reviews',
@@ -89,6 +93,7 @@ export const REVIEW_LABELS: Record<string, ReviewLabels> = {
         sortBest: 'Mejor valoradas primero',
         sortWorst: 'Peor valoradas primero',
         none: 'Todavía no hay reseñas de esta película',
+        noneTv: 'Todavía no hay reseñas de esta serie',
         readMore: 'Leer más',
         readLess: 'Mostrar menos',
         showMore: 'Ver todas las reseñas',
@@ -112,6 +117,7 @@ export const REVIEW_LABELS: Record<string, ReviewLabels> = {
         sortBest: 'Beste Bewertung zuerst',
         sortWorst: 'Schlechteste Bewertung zuerst',
         none: 'Noch keine Kritiken zu diesem Film',
+        noneTv: 'Noch keine Kritiken zu dieser Serie',
         readMore: 'Weiterlesen',
         readLess: 'Weniger anzeigen',
         showMore: 'Alle Kritiken anzeigen',
@@ -135,6 +141,7 @@ export const REVIEW_LABELS: Record<string, ReviewLabels> = {
         sortBest: 'Meglio valutate prima',
         sortWorst: 'Peggio valutate prima',
         none: 'Ancora nessuna recensione per questo film',
+        noneTv: 'Ancora nessuna recensione per questa serie',
         readMore: 'Continua a leggere',
         readLess: 'Riduci',
         showMore: 'Mostra tutte le recensioni',
@@ -158,6 +165,7 @@ export const REVIEW_LABELS: Record<string, ReviewLabels> = {
         sortBest: 'Melhores avaliações primeiro',
         sortWorst: 'Piores avaliações primeiro',
         none: 'Ainda não há avaliações deste filme',
+        noneTv: 'Ainda não há avaliações desta série',
         readMore: 'Ler mais',
         readLess: 'Mostrar menos',
         showMore: 'Ver todas as avaliações',
@@ -181,6 +189,7 @@ export const REVIEW_LABELS: Record<string, ReviewLabels> = {
         sortBest: 'Hoogst beoordeeld eerst',
         sortWorst: 'Laagst beoordeeld eerst',
         none: 'Nog geen recensies voor deze film',
+        noneTv: 'Nog geen recensies voor deze serie',
         readMore: 'Lees meer',
         readLess: 'Minder tonen',
         showMore: 'Alle recensies tonen',

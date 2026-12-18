@@ -135,6 +135,8 @@ class="avatar"
         </div>
       </section>
 
+      <app-reviews-section kind="tv" [mediaId]="show.id" [originalLanguage]="show.original_language"></app-reviews-section>
+
       <section *ngIf="recommendations.length" class="section" aria-label="Séries similaires">
  <h2 class="section-title">Séries similaires</h2>
         <div class="row-scroll">

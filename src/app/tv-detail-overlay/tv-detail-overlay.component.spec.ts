@@ -21,8 +21,10 @@ describe('TvDetailOverlayComponent', () => {
     beforeEach(async () => {
         api = jasmine.createSpyObj<ApiCallService>('ApiCallService', [
             'getTvShowDetails', 'getTvShowCredits', 'getTvShowVideos',
-            'getTvWatchProviders', 'getTvRecommendations',
+            'getTvWatchProviders', 'getTvRecommendations', 'getAllTvReviews', 'getUserLanguageCode',
         ]);
+        api.getAllTvReviews.and.returnValue(of([]));
+        api.getUserLanguageCode.and.returnValue('fr');
         api.getTvShowDetails.and.returnValue(of({
             ...show(1), genres: [], episode_run_time: [], number_of_episodes: 0,
             number_of_seasons: 0, status: '', tagline: '', last_air_date: '',
@@ -69,6 +71,12 @@ describe('TvDetailOverlayComponent', () => {
         button.click();
 
         expect(selected.map(({ id }) => id)).toEqual([2]);
+    });
+
+    it('loads the reviews of the TV show in its original language', () => {
+        expect(api.getAllTvReviews).toHaveBeenCalledWith(1, 'en');
+ expect(fixture.nativeElement.querySelector('app-reviews-section')).not.toBeNull();
+ expect(fixture.nativeElement.querySelector('.reviews')).not.toBeNull();
     });
 
     afterEach(() => localStorage.removeItem('projectJanguHiddenLinksUnlocked'));
