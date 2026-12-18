@@ -159,6 +159,14 @@
                         <span *ngIf="totalReviews > 0" class="reviews-count">({{ totalReviews }})</span>
                     </h2>
                     <span *ngIf="reviewsAverageRating as average" class="chip rating">★ {{ average | number: '1.1-1' }}</span>
+                    <select
+                        *ngIf="reviews.length > 1"
+                        class="reviews-sort-select"
+                        [attr.aria-label]="getReviewLabels().sortBy"
+                        (change)="setReviewSort($any($event.target).value)"
+                    >
+                        <option *ngFor="let option of reviewSortOptions" [value]="option" [selected]="option === reviewSort">{{ getReviewSortLabel(option) }}</option>
+                    </select>
                 </div>
 
                 <ul *ngIf="reviews.length > 0; else noReviews" class="review-list">
@@ -200,7 +208,7 @@
                                 <button type="button" class="link-btn" (click)="retryTranslation(review)">{{ getReviewLabels().retry }}</button>
                             </ng-container>
                         </div>
-                        <p class="review-content" [class.is-translating]="getTranslationStatus(review) === 'loading'" [attr.lang]="getDisplayedLanguage(review)">{{ getReviewText(review) }}</p>
+                        <div class="review-content" [class.is-translating]="getTranslationStatus(review) === 'loading'" [attr.lang]="getDisplayedLanguage(review)" [innerHTML]="getReviewHtml(review)" (click)="onReviewContentClick($event)" (keydown)="onReviewContentKeydown($event)"></div>
 
                         <div class="review-actions">
                             <button

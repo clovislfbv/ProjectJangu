@@ -21,6 +21,23 @@
     font-weight: 500;
 }
 
+.reviews-sort-select {
+    margin-left: auto;
+    padding: 0.3rem 0.6rem;
+    border: 1px solid rgba(127, 127, 127, 0.4);
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+.reviews-sort-select option {
+    background: #fff;
+    color: #111;
+}
+
 .review-list {
     display: grid;
     gap: 0.75rem;
@@ -94,9 +111,51 @@
 .review-content {
     margin: 0;
     line-height: 1.6;
-    white-space: pre-line;
     overflow-wrap: anywhere;
 }
+
+/* Contenu Markdown/LaTeX injecté via [innerHTML] : hors de l'encapsulation Angular. */
+.review-content ::ng-deep > :first-child { margin-top: 0; }
+.review-content ::ng-deep > :last-child { margin-bottom: 0; }
+.review-content ::ng-deep p,
+.review-content ::ng-deep ul,
+.review-content ::ng-deep ol,
+.review-content ::ng-deep blockquote,
+.review-content ::ng-deep pre { margin: 0 0 0.6rem; }
+.review-content ::ng-deep ul,
+.review-content ::ng-deep ol { padding-left: 1.4rem; }
+.review-content ::ng-deep h1,
+.review-content ::ng-deep h2,
+.review-content ::ng-deep h3,
+.review-content ::ng-deep h4,
+.review-content ::ng-deep h5,
+.review-content ::ng-deep h6 { font-size: 1.05rem; font-weight: 700; margin: 0.8rem 0 0.4rem; }
+.review-content ::ng-deep a { color: var(--accent, #7cb7ff); text-decoration: underline; }
+.review-content ::ng-deep blockquote { padding-left: 0.8rem; border-left: 3px solid currentColor; opacity: 0.85; }
+.review-content ::ng-deep code { padding: 0.1rem 0.3rem; border-radius: 4px; background: rgba(127, 127, 127, 0.2); font-size: 0.9em; }
+.review-content ::ng-deep pre { padding: 0.6rem; overflow-x: auto; border-radius: 6px; background: rgba(127, 127, 127, 0.2); }
+.review-content ::ng-deep pre code { padding: 0; background: none; }
+/* Spoilers : masque opaque tant qu'on n'a pas cliqué dessus. */
+.review-content ::ng-deep .spoiler { padding: 0 0.2rem; border-radius: 4px; background: rgba(127, 127, 127, 0.2); }
+.review-content ::ng-deep .spoiler:not(.is-revealed) {
+    cursor: pointer;
+    color: transparent;
+    background: #6b7280;
+    text-decoration: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+.review-content ::ng-deep .spoiler:not(.is-revealed) * {
+    color: transparent !important;
+    background: none !important;
+    border-color: transparent !important;
+    text-shadow: none !important;
+    text-decoration: none !important;
+    pointer-events: none;
+}
+.review-content ::ng-deep .spoiler:not(.is-revealed):hover,
+.review-content ::ng-deep .spoiler:not(.is-revealed):focus-visible { background: #7c8492; }
+.review-content ::ng-deep .math-block { margin: 0.6rem 0; overflow-x: auto; overflow-y: hidden; }
 
 .review-content.is-translating {
     opacity: 0.6;

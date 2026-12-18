@@ -1,6 +1,6 @@
-import { Component, Input, Output, EventEmitter, OnChanges, SimpleChanges, OnInit, OnDestroy } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnChanges, SimpleChanges, OnInit, OnDestroy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { DomSanitizer, SafeHtml, SafeResourceUrl } from '@angular/platform-browser';
 import { ApiCallService, CastMember, Movie, MovieDetailsResponse, MovieReview, StreamingLink } from '../api-call.service';
 import { Genre } from '../api-call.service';
 import { ShareButtonComponent } from '../share-button/share-button.component';
@@ -10,6 +10,11 @@ import { hasEnhancedExperienceEnabled } from '../user-preferences';
 import { Subscription } from 'rxjs';
 import { DialogA11yDirective } from '../dialog-a11y.directive';
 import { REVIEW_LABELS, ReviewLabels } from './review-labels';
+import { ReviewRendererService } from './review-renderer.service';
+
+/** Ordres de tri des avis : `default` garde l'ordre du service (langue de l'utilisateur, puis récents). */
+export type ReviewSort = 'default' | 'recent' | 'oldest' | 'best' | 'worst';
+const REVIEW_SORT_OPTIONS: readonly ReviewSort[] = ['default', 'recent', 'oldest', 'best', 'worst'];
 
 /** Au-delà de cette longueur, un avis est replié avec un bouton « Lire la suite ». */
 const REVIEW_PREVIEW_LENGTH = 400;
@@ -46,6 +51,9 @@ export class MovieDetailOverlayComponent implements OnChanges, OnInit, OnDestroy
     reviewsLoaded = false;
     totalReviews = 0;
     showAllReviews = false;
+    reviewSort: ReviewSort = 'default';
+    readonly reviewSortOptions = REVIEW_SORT_OPTIONS;
+    private sortedCache: { source: MovieReview[]; sort: ReviewSort; result: MovieReview[] } | null = null;
     private expandedReviewIds = new Set<string>();
     /** Traductions des avis, par id d'avis. */
     private translations = new Map<string, { status: TranslationStatus; text?: string }>();
@@ -317,8 +325,70 @@ export class MovieDetailOverlayComponent implements OnChanges, OnInit, OnDestroy
         });
     }
 
+    /** Avis triés selon `reviewSort` (résultat mis en cache tant que la liste et l'ordre ne changent pas). */
+    get sortedReviews(): MovieReview[] {
+        if (this.reviewSort === 'default') return this.reviews;
+        const cache = this.sortedCache;
+        if (cache && cache.source === this.reviews && cache.sort === this.reviewSort)
+            return cache.result;
+
+        const time = (review: MovieReview) => Date.parse(review.created_at) || 0;
+        const rating = (review: MovieReview) => {
+            const value = review.author_details?.rating;
+            return typeof value === 'number' && value > 0 ? value : null;
+        };
+        const newestFirst = (a: MovieReview, b: MovieReview) => time(b) - time(a);
+
+        const result = [...this.reviews].sort((a, b) => {
+            switch (this.reviewSort) {
+                case 'oldest':
+                    return time(a) - time(b);
+                case 'best':
+                case 'worst': {
+                    const ratingA = rating(a);
+                    const ratingB = rating(b);
+                    // Les avis sans note passent toujours après les avis notés.
+                    if (ratingA === null || ratingB === null) {
+                        return ratingA === ratingB ? newestFirst(a, b) : ratingA === null ? 1 : -1;
+                    }
+                    if (ratingA !== ratingB)
+                        return this.reviewSort === 'best' ? ratingB - ratingA : ratingA - ratingB;
+                    return newestFirst(a, b);
+                }
+                default:
+                    return newestFirst(a, b);
+            }
+        });
+        this.sortedCache = { source: this.reviews, sort: this.reviewSort, result };
+        return result;
+    }
+
     get visibleReviews(): MovieReview[] {
-        return this.showAllReviews ? this.reviews : this.reviews.slice(0, REVIEWS_INITIAL_COUNT);
+        const sorted = this.sortedReviews;
+        return this.showAllReviews ? sorted : sorted.slice(0, REVIEWS_INITIAL_COUNT);
+    }
+
+    setReviewSort(value: string) {
+        const sort = REVIEW_SORT_OPTIONS.find((option) => option === value);
+        if (!sort || sort === this.reviewSort) return;
+        this.reviewSort = sort;
+        this.translateVisibleReviews();
+    }
+
+    getReviewSortLabel(sort: ReviewSort): string {
+        const labels = this.getReviewLabels();
+        switch (sort) {
+            case 'recent':
+                return labels.sortRecent;
+            case 'oldest':
+                return labels.sortOldest;
+            case 'best':
+                return labels.sortBest;
+            case 'worst':
+                return labels.sortWorst;
+            default:
+                return labels.sortDefault;
+        }
     }
 
     get hasMoreReviews(): boolean {
@@ -451,7 +521,35 @@ export class MovieDetailOverlayComponent implements OnChanges, OnInit, OnDestroy
         if (!this.isReviewLong(review) || this.isReviewExpanded(review)) return content;
         const cut = content.slice(0, REVIEW_PREVIEW_LENGTH);
         const lastSpace = cut.lastIndexOf(' ');
-        return `${(lastSpace > REVIEW_PREVIEW_LENGTH * 0.6 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`;
+        const preview = (lastSpace > REVIEW_PREVIEW_LENGTH * 0.6 ? cut.slice(0, lastSpace) : cut)
+            .trimEnd()
+            // Balise coupée net par l'aperçu (« [spoil ») : on ne l'affiche pas.
+            .replace(/\\?\[\/?[a-z]*\\?$/i, '');
+        // Un spoiler coupé par l'aperçu doit rester masqué : on referme sa balise.
+        const opened = (preview.match(/\\?\[spoiler\\?\]/gi) ?? []).length;
+        const closed = (preview.match(/\\?\[\/spoiler\\?\]/gi) ?? []).length;
+        return `${preview}${opened > closed ? '[/spoiler]' : ''}…`;
+    }
+
+    /** Un clic (ou Entrée / Espace) sur un spoiler masqué le révèle ; un spoiler révélé reste affiché. */
+    onReviewContentClick(event: Event): void {
+        const spoiler = (event.target as Element | null)?.closest('.spoiler');
+        if (!spoiler || spoiler.classList.contains('is-revealed')) return;
+        // Évite d'ouvrir un lien placé dans un spoiler encore masqué.
+        event.preventDefault();
+        spoiler.classList.add('is-revealed');
+        spoiler.setAttribute('aria-expanded', 'true');
+    }
+
+    onReviewContentKeydown(event: KeyboardEvent): void {
+        if (event.key === 'Enter' || event.key === ' ') this.onReviewContentClick(event);
+    }
+
+    private readonly reviewRenderer = inject(ReviewRendererService);
+
+    /** Texte de l'avis (éventuellement tronqué) rendu en HTML : Markdown, LaTeX et liens cliquables. */
+    getReviewHtml(review: MovieReview): SafeHtml {
+        return this.reviewRenderer.render(this.getReviewText(review));
     }
 
     getReviewAuthor(review: MovieReview): string {

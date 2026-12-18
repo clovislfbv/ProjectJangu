@@ -11,6 +11,13 @@ export interface ReviewLabels {
     translating: string;
     translationError: string;
     retry: string;
+    /** Sélecteur de tri des avis. */
+    sortBy: string;
+    sortDefault: string;
+    sortRecent: string;
+    sortOldest: string;
+    sortBest: string;
+    sortWorst: string;
     showOriginal: string;
     showTranslation: string;
     /** Mention affichée sur un avis traduit, ex. « Traduit de l'anglais ». */
@@ -29,6 +36,12 @@ function frenchFrom(languageName: string): string {
 export const REVIEW_LABELS: Record<string, ReviewLabels> = {
     fr: {
         title: 'Avis des utilisateurs',
+        sortBy: 'Trier les avis',
+        sortDefault: 'Par défaut',
+        sortRecent: 'Plus récents d’abord',
+        sortOldest: 'Plus anciens d’abord',
+        sortBest: 'Mieux notés d’abord',
+        sortWorst: 'Moins bien notés d’abord',
         none: 'Aucun avis pour ce film pour le moment',
         readMore: 'Lire la suite',
         readLess: 'Réduire',
@@ -46,6 +59,12 @@ export const REVIEW_LABELS: Record<string, ReviewLabels> = {
     },
     en: {
         title: 'User reviews',
+        sortBy: 'Sort reviews',
+        sortDefault: 'Default',
+        sortRecent: 'Newest first',
+        sortOldest: 'Oldest first',
+        sortBest: 'Highest rated first',
+        sortWorst: 'Lowest rated first',
         none: 'No reviews for this movie yet',
         readMore: 'Read more',
         readLess: 'Show less',
@@ -63,6 +82,12 @@ export const REVIEW_LABELS: Record<string, ReviewLabels> = {
     },
     es: {
         title: 'Reseñas de usuarios',
+        sortBy: 'Ordenar reseñas',
+        sortDefault: 'Predeterminado',
+        sortRecent: 'Más recientes primero',
+        sortOldest: 'Más antiguas primero',
+        sortBest: 'Mejor valoradas primero',
+        sortWorst: 'Peor valoradas primero',
         none: 'Todavía no hay reseñas de esta película',
         readMore: 'Leer más',
         readLess: 'Mostrar menos',
@@ -80,6 +105,12 @@ export const REVIEW_LABELS: Record<string, ReviewLabels> = {
     },
     de: {
         title: 'Nutzerkritiken',
+        sortBy: 'Kritiken sortieren',
+        sortDefault: 'Standard',
+        sortRecent: 'Neueste zuerst',
+        sortOldest: 'Älteste zuerst',
+        sortBest: 'Beste Bewertung zuerst',
+        sortWorst: 'Schlechteste Bewertung zuerst',
         none: 'Noch keine Kritiken zu diesem Film',
         readMore: 'Weiterlesen',
         readLess: 'Weniger anzeigen',
@@ -97,6 +128,12 @@ export const REVIEW_LABELS: Record<string, ReviewLabels> = {
     },
     it: {
         title: 'Recensioni degli utenti',
+        sortBy: 'Ordina recensioni',
+        sortDefault: 'Predefinito',
+        sortRecent: 'Più recenti prima',
+        sortOldest: 'Meno recenti prima',
+        sortBest: 'Meglio valutate prima',
+        sortWorst: 'Peggio valutate prima',
         none: 'Ancora nessuna recensione per questo film',
         readMore: 'Continua a leggere',
         readLess: 'Riduci',
@@ -114,6 +151,12 @@ export const REVIEW_LABELS: Record<string, ReviewLabels> = {
     },
     pt: {
         title: 'Avaliações dos usuários',
+        sortBy: 'Ordenar avaliações',
+        sortDefault: 'Padrão',
+        sortRecent: 'Mais recentes primeiro',
+        sortOldest: 'Mais antigas primeiro',
+        sortBest: 'Melhores avaliações primeiro',
+        sortWorst: 'Piores avaliações primeiro',
         none: 'Ainda não há avaliações deste filme',
         readMore: 'Ler mais',
         readLess: 'Mostrar menos',
@@ -131,6 +174,12 @@ export const REVIEW_LABELS: Record<string, ReviewLabels> = {
     },
     nl: {
         title: 'Gebruikersrecensies',
+        sortBy: 'Recensies sorteren',
+        sortDefault: 'Standaard',
+        sortRecent: 'Nieuwste eerst',
+        sortOldest: 'Oudste eerst',
+        sortBest: 'Hoogst beoordeeld eerst',
+        sortWorst: 'Laagst beoordeeld eerst',
         none: 'Nog geen recensies voor deze film',
         readMore: 'Lees meer',
         readLess: 'Minder tonen',
