@@ -3,13 +3,14 @@ import { MovieListComponent } from './movie-list/movie-list.component';
 import { SearchBarComponent } from './search-bar/search-bar.component';
 import { ENHANCED_EXPERIENCE_STORAGE_KEY, hasEnhancedExperienceEnabled } from './user-preferences';
 import { FeedbackComponent } from './feedback/feedback.component';
+import { FavoritesComponent } from './favorites/favorites.component';
 import { MovixUrlService } from './movix-url';
 import { WebflixUrlService } from './webflix-url';
 
 @Component({
     selector: 'app-root',
     standalone: true,
-    imports: [MovieListComponent, SearchBarComponent, FeedbackComponent],
+    imports: [MovieListComponent, SearchBarComponent, FeedbackComponent, FavoritesComponent],
     templateUrl: './app.component.html',
     styleUrls: ['./app.component.css'],
 })
@@ -18,7 +19,7 @@ export class AppComponent implements AfterViewInit, OnDestroy {
     isMenuOpen = false;
     activeMediaType: 'movie' | 'tv' = 'movie';
     areHiddenLinksUnlocked = hasEnhancedExperienceEnabled();
-    activeView: 'catalog' | 'feedback' = 'catalog';
+    activeView: 'catalog' | 'feedback' | 'favorites' = 'catalog';
 
     @ViewChild('appHeader') private appHeader?: ElementRef<HTMLElement>;
     private headerObserver?: ResizeObserver;
@@ -94,6 +95,15 @@ export class AppComponent implements AfterViewInit, OnDestroy {
     showFeedback(): void {
         this.activeView = 'feedback';
         this.closeMenu();
+    }
+
+    showFavorites(): void {
+ this.activeView = 'favorites';
+        this.closeMenu();
+    }
+
+    showCatalog(): void {
+        this.activeView = 'catalog';
     }
 
     handleFeedbackSubmission(unlockHiddenLinks: boolean): void {

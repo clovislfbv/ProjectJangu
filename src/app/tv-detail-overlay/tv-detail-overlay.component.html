@@ -1,6 +1,12 @@
 <div class="overlay-backdrop" (click)="closeOverlay()">
   <article class="overlay-content" (click)="$event.stopPropagation()" [appDialog]="show.name" (dialogClose)="closeOverlay()">
     <div class="overlay-actions">
+      <app-favorite-button
+        entityType="tv"
+        [entityId]="show.id"
+        [title]="details?.name || show.name"
+        [imagePath]="show.poster_path"
+      ></app-favorite-button>
       <app-share-button entityType="tv" [entityId]="show.id"></app-share-button>
       <button class="close-btn" type="button" aria-label="Fermer" (click)="closeOverlay()">
  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
@@ -135,8 +141,6 @@ class="avatar"
         </div>
       </section>
 
-      <app-reviews-section kind="tv" [mediaId]="show.id" [originalLanguage]="show.original_language"></app-reviews-section>
-
       <section *ngIf="recommendations.length" class="section" aria-label="Séries similaires">
  <h2 class="section-title">Séries similaires</h2>
         <div class="row-scroll">
@@ -161,6 +165,8 @@ class="avatar"
           </button>
         </div>
       </section>
+
+      <app-reviews-section kind="tv" [mediaId]="show.id" [originalLanguage]="show.original_language"></app-reviews-section>
     </div>
   </article>
 

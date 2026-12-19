@@ -1,0 +1,35 @@
+<section class="favorites-page" aria-labelledby="favorites-title">
+    <h2 id="favorites-title">Mes favoris</h2>
+
+    @if (favorites.items().length === 0) {
+ <div class="favorites-empty">
+     <span class="favorites-empty-icon" aria-hidden="true">🤍</span>
+            <p>Vous n'avez pas encore de favoris.</p>
+     <p class="hint">Ouvrez la fiche d'un film, d'une série ou d'un acteur et appuyez sur le cœur pour l'ajouter ici.</p>
+ </div>
+    } @else {
+        @for (section of sections(); track section.type) {
+     <section class="favorites-section" [attr.aria-label]="section.label">
+         <h3>{{ section.label }} <span class="count">({{ section.items.length }})</span></h3>
+         <ul class="favorites-grid">
+      @for (item of section.items; track item.id) {
+          <li class="favorite-card" [class.person]="item.type === 'actor'">
+<button class="favorite-open" type="button" (click)="open.emit(item)">
+           <img [src]="imageUrl(item)" alt="" loading="lazy" decoding="async" />
+    <span class="favorite-title">{{ item.title }}</span>
+       </button>
+       <button
+    class="favorite-remove"
+    type="button"
+    [attr.aria-label]="'Retirer ' + item.title + ' des favoris'"
+    (click)="remove(item)"
+       >
+           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+       </button>
+          </li>
+      }
+  </ul>
+            </section>
+        }
+    }
+</section>

@@ -1,0 +1,52 @@
+/* Même apparence que les boutons « partager » et « fermer » des overlays */
+.favorite-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(17, 17, 17, 0.7);
+    color: var(--text, #f3f4f6);
+    cursor: pointer;
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    transition:
+        background-color var(--transition, 180ms ease),
+ color var(--transition, 180ms ease);
+}
+
+.favorite-button:hover,
+.favorite-button:focus-visible {
+    background: rgba(0, 0, 0, 0.9);
+    color: var(--danger, #f87171);
+}
+
+.favorite-button.active {
+    color: var(--danger, #f87171);
+}
+
+.favorite-button svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    overflow: visible;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Cœur plein quand le contenu est en favoris */
+.favorite-button.active svg {
+    fill: currentColor;
+}
+
+@media (max-width: 768px) {
+    .favorite-button {
+        width: 2.75rem;
+ height: 2.75rem;
+    }
+}

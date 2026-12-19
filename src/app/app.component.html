@@ -17,6 +17,7 @@
         <button type="button" (click)="selectMediaType('movie'); movieList.showPopularMovies(); closeMenu()">🔥 Films populaires</button>
         <button type="button" (click)="selectMediaType('movie'); movieList.showUpcomingMovies(); closeMenu()">🍿 Films à venir</button>
         <button type="button" (click)="selectMediaType('tv'); movieList.showPopularTvShows(); closeMenu()">📺 Séries populaires</button>
+        <button type="button" (click)="showFavorites()">❤️ Mes favoris</button>
         <button type="button" (click)="showFeedback()">💬 Donner un avis</button>
     </nav>
     @if (activeView === 'catalog') {
@@ -33,5 +34,8 @@
     <app-movie-list #movieList [class.view-hidden]="activeView !== 'catalog'"></app-movie-list>
     @if (activeView === 'feedback') {
         <app-feedback (submitted)="handleFeedbackSubmission($event)"></app-feedback>
+    }
+    @if (activeView === 'favorites') {
+ <app-favorites (open)="showCatalog(); movieList.openFavorite($event)"></app-favorites>
     }
 </div>

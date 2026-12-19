@@ -4,6 +4,7 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ApiCallService, CastMember, EXCLUDED_TV_GENRE_IDS, TvSeasonSummary, TvShow, TvShowDetails, WatchProvider } from '../api-call.service';
 import { TvSeasonDetailOverlayComponent } from '../tv-season-detail-overlay/tv-season-detail-overlay.component';
 import { ShareButtonComponent } from '../share-button/share-button.component';
+import { FavoriteButtonComponent } from '../favorite-button/favorite-button.component';
 import { MovixUrlService } from '../movix-url';
 import { WebflixUrlService } from '../webflix-url';
 import { hasEnhancedExperienceEnabled } from '../user-preferences';
@@ -14,7 +15,7 @@ import { ReviewsSectionComponent } from '../reviews-section/reviews-section.comp
 @Component({
     selector: 'app-tv-detail-overlay',
     standalone: true,
-    imports: [CommonModule, TvSeasonDetailOverlayComponent, ShareButtonComponent, DialogA11yDirective, ReviewsSectionComponent],
+    imports: [CommonModule, TvSeasonDetailOverlayComponent, ShareButtonComponent, FavoriteButtonComponent, DialogA11yDirective, ReviewsSectionComponent],
     templateUrl: './tv-detail-overlay.component.html',
     styleUrls: ['../overlay.shared.css', './tv-detail-overlay.component.css'],
 })

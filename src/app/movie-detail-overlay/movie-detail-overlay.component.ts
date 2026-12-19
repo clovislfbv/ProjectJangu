@@ -4,6 +4,7 @@ import { DomSanitizer, SafeHtml, SafeResourceUrl } from '@angular/platform-brows
 import { ApiCallService, CastMember, Movie, MovieDetailsResponse, MovieReview, StreamingLink } from '../api-call.service';
 import { Genre } from '../api-call.service';
 import { ShareButtonComponent } from '../share-button/share-button.component';
+import { FavoriteButtonComponent } from '../favorite-button/favorite-button.component';
 import { MovixUrlService } from '../movix-url';
 import { WebflixUrlService } from '../webflix-url';
 import { hasEnhancedExperienceEnabled } from '../user-preferences';
@@ -25,7 +26,7 @@ type TranslationStatus = 'loading' | 'done' | 'error';
 
 @Component({
     selector: 'app-movie-detail-overlay',
-    imports: [CommonModule, ShareButtonComponent, DialogA11yDirective],
+    imports: [CommonModule, ShareButtonComponent, FavoriteButtonComponent, DialogA11yDirective],
     standalone: true,
     templateUrl: './movie-detail-overlay.component.html',
     styleUrls: ['../overlay.shared.css', './movie-detail-overlay.component.css'],

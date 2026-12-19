@@ -100,6 +100,32 @@ describe('AppComponent', () => {
     expect(labels.indexOf('🍿 Films à venir')).toBeLessThan(labels.indexOf('📺 Séries populaires'));
   });
 
+  it('should show the favorites page from the burger menu', () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+    const menuButtons = Array.from(
+      fixture.nativeElement.querySelectorAll('.burger-menu button') as NodeListOf<HTMLButtonElement>,
+    );
+    const favoritesButton = menuButtons.find(button => button.textContent?.includes('Mes favoris'));
+
+    favoritesButton?.click();
+    fixture.detectChanges();
+
+    expect(favoritesButton).toBeDefined();
+    expect(fixture.componentInstance.activeView).toBe('favorites');
+    expect(fixture.nativeElement.querySelector('app-favorites')).not.toBeNull();
+  });
+
+  it('should go back to the catalog when a favorite is opened', () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    const app = fixture.componentInstance;
+    app.showFavorites();
+
+    app.showCatalog();
+
+    expect(app.activeView).toBe('catalog');
+  });
+
   it('should keep the feedback view open and unlock hidden links for the special feedback', () => {
     const fixture = TestBed.createComponent(AppComponent);
     const app = fixture.componentInstance;

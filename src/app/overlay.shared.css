@@ -72,7 +72,8 @@
     margin-top: 0.75rem;
 }
 
-.overlay-actions app-share-button {
+.overlay-actions app-share-button,
+.overlay-actions app-favorite-button {
     display: flex;
 }
 

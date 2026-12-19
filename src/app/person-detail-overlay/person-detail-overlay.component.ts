@@ -2,12 +2,13 @@ import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { ApiCallService, EXCLUDED_TV_GENRE_IDS, PersonDetails, PersonMovieCredit, PersonTvCredit, TvShow } from '../api-call.service';
 import { ShareButtonComponent } from '../share-button/share-button.component';
+import { FavoriteButtonComponent } from '../favorite-button/favorite-button.component';
 import { DialogA11yDirective } from '../dialog-a11y.directive';
 
 @Component({
     selector: 'app-person-detail-overlay',
     standalone: true,
-    imports: [CommonModule, ShareButtonComponent, DialogA11yDirective],
+    imports: [CommonModule, ShareButtonComponent, FavoriteButtonComponent, DialogA11yDirective],
     templateUrl: './person-detail-overlay.component.html',
     styleUrls: ['../overlay.shared.css', './person-detail-overlay.component.css'],
 })

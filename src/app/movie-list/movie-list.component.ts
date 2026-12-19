@@ -556,6 +556,25 @@ export class MovieListComponent implements OnInit, AfterViewInit, OnDestroy {
         });
     }
 
+    /**
+     * Ouvre la fiche d'un favori (depuis la page « Mes favoris »).
+     * Passe par l'URL, comme un lien partagé : l'abonnement de ngOnInit charge ensuite le contenu.
+     */
+    openFavorite(favorite: { type: 'movie' | 'tv' | 'actor'; id: number }): void {
+ const queryParams: Record<string, number | null> = {
+     movie: null,
+     tv: null,
+     actor: null,
+     season: null,
+     [favorite.type]: favorite.id,
+        };
+        void this.router.navigate([], {
+            relativeTo: this.route,
+     queryParams,
+            queryParamsHandling: 'merge',
+        });
+    }
+
     openTvShowFromActor(show: TvShow): void {
         this.selectTvShow(show);
     }

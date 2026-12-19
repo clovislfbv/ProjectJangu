@@ -1,6 +1,12 @@
 <div class="overlay-backdrop" (click)="closeOverlay()">
     <div class="overlay-content" [appDialog]="movie.title || 'Détails du film'" (dialogClose)="closeOverlay()" (click)="$event.stopPropagation()">
  <div class="overlay-actions">
+     <app-favorite-button
+         entityType="movie"
+  [entityId]="movie.id"
+         [title]="movie.title || 'Titre inconnu'"
+         [imagePath]="movie.poster_path"
+     ></app-favorite-button>
      <app-share-button entityType="movie" [entityId]="movie.id"></app-share-button>
      <button class="close-btn" type="button" aria-label="Fermer" (click)="closeOverlay()">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
@@ -152,6 +158,30 @@
   </ng-template>
      </section>
 
+     <section *ngIf="recommendations.length > 0" class="section" aria-label="Films similaires">
+  <h2 class="section-title">{{ getRecommendationsLabel() }}</h2>
+         <div class="row-scroll">
+      <button
+   *ngFor="let recommendation of recommendations"
+   class="poster-tile recommendation-item"
+          type="button"
+   (click)="selectMovie.emit(recommendation)"
+      >
+          <img
+       class="tile-poster"
+       [src]="recommendation.poster_path ? 'https://image.tmdb.org/t/p/w342' + recommendation.poster_path : '/assets/placeholder-poster.png'"
+       [alt]="recommendation.title"
+       loading="lazy"
+   />
+   <span class="tile-name">{{ recommendation.title }}</span>
+   <span class="tile-sub">
+       {{ getReleaseYear(recommendation.release_date) }}
+       <ng-container *ngIf="recommendation.vote_average > 0"> · ★ {{ recommendation.vote_average | number: '1.1-1' }}</ng-container>
+   </span>
+      </button>
+  </div>
+     </section>
+
             <section *ngIf="reviewsLoaded" class="section reviews" aria-labelledby="reviews-title">
                 <div class="reviews-header">
                     <h2 id="reviews-title" class="section-title">
@@ -240,30 +270,6 @@
                     <p class="muted-text">{{ getReviewLabels().none }}</p>
                 </ng-template>
             </section>
-
-     <section *ngIf="recommendations.length > 0" class="section" aria-label="Films similaires">
-  <h2 class="section-title">{{ getRecommendationsLabel() }}</h2>
-         <div class="row-scroll">
-      <button
-   *ngFor="let recommendation of recommendations"
-   class="poster-tile recommendation-item"
-          type="button"
-   (click)="selectMovie.emit(recommendation)"
-      >
-          <img
-       class="tile-poster"
-       [src]="recommendation.poster_path ? 'https://image.tmdb.org/t/p/w342' + recommendation.poster_path : '/assets/placeholder-poster.png'"
-       [alt]="recommendation.title"
-       loading="lazy"
-   />
-   <span class="tile-name">{{ recommendation.title }}</span>
-   <span class="tile-sub">
-       {{ getReleaseYear(recommendation.release_date) }}
-       <ng-container *ngIf="recommendation.vote_average > 0"> · ★ {{ recommendation.vote_average | number: '1.1-1' }}</ng-container>
-   </span>
-      </button>
-  </div>
-     </section>
  </div>
     </div>
 </div>

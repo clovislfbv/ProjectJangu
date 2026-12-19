@@ -1,6 +1,13 @@
 <div class="overlay-backdrop" (click)="close.emit()">
   <section class="overlay-content" (click)="$event.stopPropagation()" [appDialog]="person?.name || 'Profil de la personnalité'" (dialogClose)="close.emit()">
     <div class="overlay-actions">
+      <app-favorite-button
+        *ngIf="person"
+ entityType="actor"
+        [entityId]="personId"
+ [title]="person.name"
+        [imagePath]="person.profile_path"
+      ></app-favorite-button>
       <app-share-button entityType="actor" [entityId]="personId"></app-share-button>
       <button class="close-btn" type="button" (click)="close.emit()" aria-label="Fermer">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
