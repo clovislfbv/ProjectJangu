@@ -127,6 +127,17 @@ summary,
     border: 0;
 }
 
+/*
+ * Application installée (PWA) : le « tirer pour actualiser » est géré par l'application
+ * (voir pull-to-refresh). On coupe celui du navigateur pour ne pas avoir deux rechargements.
+ */
+@media (display-mode: standalone) {
+    html,
+    body {
+        overscroll-behavior-y: contain;
+    }
+}
+
 /* Respecte le réglage « réduire les animations » du système */
 @media (prefers-reduced-motion: reduce) {
     *,

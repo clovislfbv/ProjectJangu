@@ -4,13 +4,14 @@ import { SearchBarComponent } from './search-bar/search-bar.component';
 import { ENHANCED_EXPERIENCE_STORAGE_KEY, hasEnhancedExperienceEnabled } from './user-preferences';
 import { FeedbackComponent } from './feedback/feedback.component';
 import { FavoritesComponent } from './favorites/favorites.component';
+import { PullToRefreshComponent } from './pull-to-refresh/pull-to-refresh.component';
 import { MovixUrlService } from './movix-url';
 import { WebflixUrlService } from './webflix-url';
 
 @Component({
     selector: 'app-root',
     standalone: true,
-    imports: [MovieListComponent, SearchBarComponent, FeedbackComponent, FavoritesComponent],
+    imports: [MovieListComponent, SearchBarComponent, FeedbackComponent, FavoritesComponent, PullToRefreshComponent],
     templateUrl: './app.component.html',
     styleUrls: ['./app.component.css'],
 })

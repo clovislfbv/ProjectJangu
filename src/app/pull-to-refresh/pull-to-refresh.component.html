@@ -1,0 +1,20 @@
+@if (state !== 'idle') {
+    <div
+        class="ptr"
+        role="status"
+ aria-live="polite"
+        [class.animate]="state !== 'pulling' && state !== 'ready'"
+        [class.ready]="state === 'ready'"
+        [style.--pull]="pull + 'px'"
+        [style.opacity]="progress"
+    >
+ @if (state === 'refreshing') {
+     <span class="spinner" aria-hidden="true"></span>
+ } @else if (state !== 'offline') {
+     <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+         <path d="M12 5v14M6 13l6 6 6-6"></path>
+     </svg>
+        }
+        <span>{{ label }}</span>
+    </div>
+}

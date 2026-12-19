@@ -30,6 +30,7 @@
         ></app-search-bar>
     }
 </div>
+<app-pull-to-refresh></app-pull-to-refresh>
 <div class="body">
     <app-movie-list #movieList [class.view-hidden]="activeView !== 'catalog'"></app-movie-list>
     @if (activeView === 'feedback') {
