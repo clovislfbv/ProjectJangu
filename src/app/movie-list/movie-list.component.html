@@ -1,4 +1,4 @@
-<div class="movie-list">
+<div class="movie-list" [class.catalog-hidden]="catalogHidden">
   <section *ngIf="people.length" class="people-results" aria-label="Profils d'acteurs">
     <h2>Acteurs</h2>
     <div class="people-list">

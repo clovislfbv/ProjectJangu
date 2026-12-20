@@ -8,28 +8,53 @@
      <p class="hint">Ouvrez la fiche d'un film, d'une série ou d'un acteur et appuyez sur le cœur pour l'ajouter ici.</p>
  </div>
     } @else {
+        <form class="favorites-search" role="search" (submit)="$event.preventDefault(); search.blur()">
+            <label class="sr-only" for="favorites-search-input">Rechercher dans mes favoris</label>
+            <input
+  #search
+         id="favorites-search-input"
+         type="search"
+  name="favorites-search"
+         placeholder="Rechercher dans mes favoris…"
+  autocomplete="off"
+         autocapitalize="off"
+         spellcheck="false"
+         enterkeyhint="search"
+         [value]="query()"
+  (input)="query.set(search.value)"
+         (keydown.escape)="clearSearch(search)"
+     />
+     @if (isSearching()) {
+  <button class="favorites-search-clear" type="button" aria-label="Effacer la recherche" (click)="clearSearch(search)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+  </button>
+     }
+ </form>
+
         @for (section of sections(); track section.type) {
-     <section class="favorites-section" [attr.aria-label]="section.label">
+            <section class="favorites-section" [attr.aria-label]="section.label">
          <h3>{{ section.label }} <span class="count">({{ section.items.length }})</span></h3>
          <ul class="favorites-grid">
       @for (item of section.items; track item.id) {
-          <li class="favorite-card" [class.person]="item.type === 'actor'">
-<button class="favorite-open" type="button" (click)="open.emit(item)">
-           <img [src]="imageUrl(item)" alt="" loading="lazy" decoding="async" />
-    <span class="favorite-title">{{ item.title }}</span>
+   <li class="favorite-card" [class.person]="item.type === 'actor'">
+       <button class="favorite-open" type="button" (click)="open.emit(item)">
+    <img [src]="imageUrl(item)" alt="" loading="lazy" decoding="async" />
+           <span class="favorite-title">{{ item.title }}</span>
        </button>
        <button
     class="favorite-remove"
-    type="button"
-    [attr.aria-label]="'Retirer ' + item.title + ' des favoris'"
+           type="button"
+           [attr.aria-label]="'Retirer ' + item.title + ' des favoris'"
     (click)="remove(item)"
        >
-           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
        </button>
           </li>
       }
-  </ul>
-            </section>
-        }
+         </ul>
+     </section>
+ } @empty {
+     <p class="favorites-no-result" role="status">Aucun favori ne correspond à « {{ query().trim() }} ».</p>
+ }
     }
 </section>

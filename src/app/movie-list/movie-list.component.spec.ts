@@ -151,6 +151,51 @@ describe('MovieListComponent', () => {
         expect(component.movies).toEqual([]);
     });
 
+    it('sorts movie search results from best to worst rated', () => {
+        const rated = (id: number, vote: number): Movie => ({ ...movie(id), vote_average: vote });
+        apiCall.SearchMovies.and.returnValue(of(response(1, 1, [rated(1, 6.1), rated(2, 8.4), rated(3, 7.2)])));
+
+        component.search('matrix', 'vote_average.desc', '', '', '');
+
+        expect(component.movies.map(item => item.vote_average)).toEqual([8.4, 7.2, 6.1]);
+    });
+
+    it('sorts movie search results from worst to best rated', () => {
+        const rated = (id: number, vote: number): Movie => ({ ...movie(id), vote_average: vote });
+        apiCall.SearchMovies.and.returnValue(of(response(1, 1, [rated(1, 6.1), rated(2, 8.4), rated(3, 7.2)])));
+
+ component.search('matrix', 'vote_average.asc', '', '', '');
+
+        expect(component.movies.map(item => item.vote_average)).toEqual([6.1, 7.2, 8.4]);
+    });
+
+    it('passes the rating sort to the movie discover request', () => {
+ component.search('', 'vote_average.desc', '', '', '');
+
+        expect(apiCall.DiscoverMovies).toHaveBeenCalledWith('vote_average.desc', '', '', '', 1);
+    });
+
+    it('sorts TV search results by rating and passes the sort to discover TV', () => {
+        const show = (id: number, name: string, vote: number) => ({
+     id, name, original_name: name, overview: '', poster_path: null, backdrop_path: null,
+     first_air_date: '2024-01-01', genre_ids: [], original_language: 'en', popularity: id,
+     vote_average: vote, vote_count: 100, origin_country: ['US'],
+        });
+ apiCall.searchTvShows.and.returnValue(of({ page: 1, total_pages: 1, total_results: 3, results: [
+            show(1, 'B show', 7.1), show(2, 'A show', 9.0), show(3, 'C show', 5.5),
+        ] }));
+        component.showPopularTvShows();
+
+        component.search('show', 'vote_average.desc', '', '', '');
+        expect(component.tvShows.map(item => item.name)).toEqual(['A show', 'B show', 'C show']);
+
+ component.search('show', 'vote_average.asc', '', '', '');
+        expect(component.tvShows.map(item => item.name)).toEqual(['C show', 'B show', 'A show']);
+
+ component.search('', 'vote_average.desc', '', '', '');
+ expect(apiCall.discoverTvShows).toHaveBeenCalledWith('vote_average.desc', '', '', '', 1);
+    });
+
     it('keeps TV context and uses discover TV when filters are applied', () => {
         component.showPopularTvShows();
 

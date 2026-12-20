@@ -7,6 +7,11 @@
     margin: 0 auto;
 }
 
+/* Autre page affichée (favoris, avis) : seules les fiches en surimpression restent visibles */
+.movie-list.catalog-hidden { display: contents; }
+.movie-list.catalog-hidden > .people-results,
+.movie-list.catalog-hidden > .movie-list-body { display: none; }
+
 /* Résultats « acteurs » */
 .people-results { padding: 1rem 1rem 0; color: var(--text); }
 .people-results h2 { margin: 0 0 .75rem; font-size: 1.35rem; font-weight: 600; }

@@ -4,7 +4,12 @@ app-movie-list {
     width: 100%;
 }
 
-.view-hidden { display: none; }
+/*
+ * Catalogue masqué (favoris, avis) : le composant reste dans le DOM pour que les fiches puissent
+ * s'ouvrir par-dessus, mais il ne doit plus occuper de place à côté de la page affichée
+ * (sinon celle-ci n'est plus centrée). `display: contents` retire sa boîte de la mise en page.
+ */
+.view-hidden { display: contents; }
 
 html,
 body {

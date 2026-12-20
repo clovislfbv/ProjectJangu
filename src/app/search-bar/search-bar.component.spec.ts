@@ -58,6 +58,18 @@ describe('SearchBarComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('emits the rating sort chosen in the filters', () => {
+    const emitted: string[] = [];
+    component.search.subscribe(value => emitted.push(value.alphabetic));
+
+    component.selectedAlphabetic = 'vote_average.desc';
+    component.onFilterChange();
+    component.selectedAlphabetic = 'vote_average.asc';
+    component.onFilterChange();
+
+    expect(emitted).toEqual(['vote_average.desc', 'vote_average.asc']);
+  });
+
   it('loads scripted TV genres when the media type changes', () => {
     fixture.componentRef.setInput('mediaType', 'tv');
     fixture.detectChanges();

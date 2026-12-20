@@ -22,6 +22,33 @@ describe('ApiCallService', () => {
     expect(service).toBeTruthy();
   });
 
+  describe('rating sort minimum votes', () => {
+    /** Lance la requête, renvoie la valeur de `vote_count.gte` (ou null) et répond pour clore la requête. */
+    const minVotesOf = (call: () => { subscribe: (observer: () => void) => unknown }): string | null => {
+      call().subscribe(() => undefined);
+      const request = http.expectOne(() => true);
+      const value = new URL(request.request.url, 'http://localhost').searchParams.get('vote_count.gte');
+      request.flush({ page: 1, results: [{ id: 1 }], total_pages: 1, total_results: 1 });
+      return value;
+    };
+
+    it('does not add a minimum when the sort is not by rating', () => {
+      expect(minVotesOf(() => service.DiscoverMovies('title.asc', '2026', '', 'FR', 1))).toBeNull();
+    });
+
+    it('uses the full minimum with a rating sort and no other filter', () => {
+      expect(minVotesOf(() => service.DiscoverMovies('vote_average.desc', '', '', '', 1))).toBe('300');
+      expect(minVotesOf(() => service.discoverTvShows('vote_average.desc', '', '', '', 1))).toBe('200');
+    });
+
+    it('lowers the minimum as filters are added (French movies of 2026)', () => {
+      expect(minVotesOf(() => service.DiscoverMovies('vote_average.desc', '2026', '', '', 1))).toBe('100');
+      expect(minVotesOf(() => service.DiscoverMovies('vote_average.desc', '2026', '', 'FR', 1))).toBe('10');
+      expect(minVotesOf(() => service.DiscoverMovies('vote_average.asc', '2026', '28', 'FR', 1))).toBe('10');
+      expect(minVotesOf(() => service.discoverTvShows('vote_average.desc', '2026', '', 'FR', 1))).toBe('10');
+    });
+  });
+
   describe('getAllMovieReviews', () => {
     const review = (id: string, createdAt: string): MovieReview => ({
       id,

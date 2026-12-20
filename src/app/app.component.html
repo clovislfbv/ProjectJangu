@@ -32,11 +32,13 @@
 </div>
 <app-pull-to-refresh></app-pull-to-refresh>
 <div class="body">
-    <app-movie-list #movieList [class.view-hidden]="activeView !== 'catalog'"></app-movie-list>
+    <!-- Le catalogue est masqué hors de la page « catalogue », mais le composant reste affiché :
+         les fiches (film, série, acteur) doivent pouvoir s'ouvrir par-dessus les favoris. -->
+    <app-movie-list #movieList [class.view-hidden]="activeView !== 'catalog'" [catalogHidden]="activeView !== 'catalog'"></app-movie-list>
     @if (activeView === 'feedback') {
         <app-feedback (submitted)="handleFeedbackSubmission($event)"></app-feedback>
     }
     @if (activeView === 'favorites') {
- <app-favorites (open)="showCatalog(); movieList.openFavorite($event)"></app-favorites>
+        <app-favorites (open)="movieList.openFavorite($event)"></app-favorites>
     }
 </div>

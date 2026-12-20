@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, Input, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { CommonModule, NgFor, NgIf } from '@angular/common';
 import { MovieComponent } from '../movie/movie.component';
 import { MovieDetailOverlayComponent } from '../movie-detail-overlay/movie-detail-overlay.component';
@@ -45,6 +45,8 @@ type MovieListView = 'now-playing' | 'popular' | 'upcoming' | 'popular-tv';
     styleUrls: ['./movie-list.component.css'],
 })
 export class MovieListComponent implements OnInit, AfterViewInit, OnDestroy {
+    /** Masque la grille et les résultats d'acteurs (autre page affichée) sans masquer les fiches. */
+    @Input() catalogHidden = false;
     @ViewChild('scrollSentinel') scrollSentinel?: ElementRef<HTMLElement>;
     movies: Movie[] = [];
     selectedMovie: Movie | null = null;
@@ -216,6 +218,28 @@ export class MovieListComponent implements OnInit, AfterViewInit, OnDestroy {
         this.movieLinkSubscription?.unsubscribe();
     }
 
+    /**
+     * Tri côté application des résultats d'une recherche par titre (l'API de recherche TMDB ne
+     * sait pas trier) : par note (`vote_average.desc` / `.asc`) ou par ordre alphabétique.
+     */
+    private sortResults<T extends { vote_average: number }>(
+        items: T[],
+        sort: string,
+ getTitle: (item: T) => string,
+    ): void {
+ if (sort === 'vote_average.desc') {
+     items.sort((a, b) => (b.vote_average ?? 0) - (a.vote_average ?? 0));
+ } else if (sort === 'vote_average.asc') {
+     items.sort((a, b) => (a.vote_average ?? 0) - (b.vote_average ?? 0));
+ } else {
+     items.sort((a, b) =>
+         sort === 'title.asc'
+      ? getTitle(a).localeCompare(getTitle(b))
+      : getTitle(b).localeCompare(getTitle(a))
+     );
+ }
+    }
+
     private resetAndLoad(): void {
         this.requestGeneration++;
         this.movies = [];
@@ -272,11 +296,7 @@ export class MovieListComponent implements OnInit, AfterViewInit, OnDestroy {
                         );
                     }
                     if (trimmedQuery && alphabetic !== 'popularity.desc') {
-                        scriptedShows.sort((a, b) =>
-                            alphabetic === 'title.asc'
-                                ? a.name.localeCompare(b.name)
-                                : b.name.localeCompare(a.name)
-                        );
+                        this.sortResults(scriptedShows, alphabetic, (show) => show.name);
                     }
                     this.tvShows = [...this.tvShows, ...scriptedShows].filter(
                         (show, index, all) => all.findIndex((item) => item.id === show.id) === index
@@ -331,11 +351,7 @@ export class MovieListComponent implements OnInit, AfterViewInit, OnDestroy {
                         );
                     }
                     if (trimmedQuery && alphabetic !== 'popularity.desc') {
-                        pageMovies.sort((a, b) =>
-                            alphabetic === 'title.asc'
-                                ? a.title.localeCompare(b.title)
-                                : b.title.localeCompare(a.title)
-                        );
+                        this.sortResults(pageMovies, alphabetic, (movie) => movie.title);
                     }
 
                     this.movies = this.prepareMoviesForDisplay([...this.movies, ...pageMovies]);

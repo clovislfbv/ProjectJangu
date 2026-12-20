@@ -704,6 +704,20 @@ export class ApiCallService {
         return tryAt(0);
     }
 
+    /**
+     * Minimum de votes du tri par note. Sans minimum, TMDB place en tête des titres notés 10/10 par
+     * une seule personne. Mais plus on ajoute de filtres (année, genre, pays), moins il reste de
+     * titres avec beaucoup de votes : le seuil baisse avec le nombre de filtres, sinon une recherche
+     * comme « films français de 2026 » ne renverrait presque rien.
+     */
+    private buildMinVotesParam(sort: string | undefined, filters: string[], baseMinVotes: number): string {
+        if (!sort?.startsWith('vote_average.')) return '';
+
+        const activeFilters = filters.filter(Boolean).length;
+        const minVotes = [baseMinVotes, Math.round(baseMinVotes / 3), 10][Math.min(activeFilters, 2)];
+        return `&vote_count.gte=${minVotes}`;
+    }
+
     DiscoverMovies(alphabeticSelect: string = 'popularity.desc', selectedYear: string = '', selectedGenre: string = '', selectedCountry: string = '', page: number = 1): Observable<DiscoverMovieResponse> {
         const hasActiveFilters = Boolean(
             selectedYear ||
@@ -718,10 +732,13 @@ export class ApiCallService {
         // whose runtime is strictly greater than 50 minutes.
         const runtimeParam = '&with_runtime.gte=51';
         const sortParam = hasActiveFilters ? `&sort_by=${encodeURIComponent(alphabeticSelect || 'popularity.desc')}` : '';
+ // Tri par note : sans minimum de votes, TMDB placerait en tête des films notés 10/10 par
+ // une seule personne. On ne garde que les films ayant assez de votes pour être fiables.
+ const minVotesParam = this.buildMinVotesParam(alphabeticSelect, [selectedYear, selectedGenre, selectedCountry], 300);
 
         return this.getWithLanguageFallback<DiscoverMovieResponse>(
             (language) => this.buildMovieListUrlBase(language, page, hasActiveFilters)
-                + yearParam + genreParam + countryParam + runtimeParam + sortParam,
+                + yearParam + genreParam + countryParam + runtimeParam + sortParam + minVotesParam,
             (response) => Array.isArray(response?.results) && response.results.length > 0,
             this.getLanguageFallbacks(),
         );
@@ -879,15 +896,19 @@ export class ApiCallService {
             'popularity.desc': 'popularity.desc',
             'title.asc': 'name.asc',
             'title.desc': 'name.desc',
+            'vote_average.desc': 'vote_average.desc',
+     'vote_average.asc': 'vote_average.asc',
         };
         const yearParam = selectedYear ? `&first_air_date_year=${encodeURIComponent(selectedYear)}` : '';
         const genreParam = selectedGenre ? `&with_genres=${encodeURIComponent(selectedGenre)}` : '';
         const countryParam = selectedCountry ? `&with_origin_country=${encodeURIComponent(selectedCountry)}` : '';
         const sortParam = `&sort_by=${encodeURIComponent(sortMap[sort] ?? 'popularity.desc')}`;
+ // Tri par note : minimum de votes, sinon une série notée 10/10 par une seule personne passerait en tête.
+        const minVotesParam = this.buildMinVotesParam(sort, [selectedYear, selectedGenre, selectedCountry], 200);
 
         return this.getWithLanguageFallback<PopularTvResponse>(
             (language) => `${this.tmdbBaseUrl}/discover/tv?include_adult=false&language=${language}&page=${page}`
-                + yearParam + genreParam + countryParam + sortParam,
+                + yearParam + genreParam + countryParam + sortParam + minVotesParam,
             (response) => Array.isArray(response?.results) && response.results.length > 0,
             this.getLanguageFallbacks(),
         );
