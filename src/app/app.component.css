@@ -91,9 +91,26 @@ body {
 }
 
 .burger-button:focus-visible,
-.burger-menu button:focus-visible {
+.burger-menu .menu-item:focus-visible {
     outline: 3px solid var(--focus);
     outline-offset: 2px;
+}
+
+.burger-button span {
+    transition: transform var(--transition), opacity var(--transition);
+}
+
+/* Menu ouvert : les trois traits se changent en croix. */
+.burger-button[aria-expanded='true'] span:nth-child(1) {
+    transform: translateY(8px) rotate(45deg);
+}
+
+.burger-button[aria-expanded='true'] span:nth-child(2) {
+    opacity: 0;
+}
+
+.burger-button[aria-expanded='true'] span:nth-child(3) {
+    transform: translateY(-8px) rotate(-45deg);
 }
 
 .burger-menu {
@@ -101,16 +118,31 @@ body {
     top: 75px;
     left: 1rem;
     display: none;
-    min-width: 220px;
+    width: min(300px, calc(100vw - 2rem));
     max-height: calc(100dvh - 90px);
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 0.5rem;
+    padding: var(--space-2);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
     background: var(--surface);
     box-shadow: var(--shadow-lg);
+    text-align: left;
     z-index: 10;
+}
+
+.burger-menu.open {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    animation: menu-in var(--transition);
+}
+
+@keyframes menu-in {
+    from {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
 }
 
 .header app-search-bar {
@@ -119,13 +151,38 @@ body {
     width: 100%;
 }
 
-.burger-menu.open {
-    display: grid;
-    gap: 0.35rem;
+/* Rubriques (Films, Séries, Mon espace), séparées par un filet. */
+.menu-section + .menu-section {
+    margin-top: var(--space-1);
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--border);
 }
 
-.burger-menu button {
-    padding: 0.8rem 1rem;
+.menu-section-title {
+    margin: 0;
+    padding: var(--space-1) var(--space-3);
+    color: var(--text-muted);
+    font: 600 0.72rem var(--font-sans);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.menu-items {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.menu-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    width: 100%;
+    min-height: 2.75rem;
+    padding: var(--space-2) var(--space-3);
     border: 0;
     border-radius: var(--radius-sm);
     color: var(--text);
@@ -133,12 +190,217 @@ body {
     font: 600 0.95rem 'Poppins', var(--font-sans);
     text-align: left;
     cursor: pointer;
+    transition: background-color var(--transition), color var(--transition);
 }
 
-.burger-menu button:hover {
+.menu-item:hover {
     background: var(--surface-2);
 }
 
+/* Page affichée : fond teinté et barre d'accent à gauche. */
+.menu-item.active {
+    color: var(--accent);
+    background: rgba(56, 189, 248, 0.12);
+}
+
+.menu-item.active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 22%;
+    bottom: 22%;
+    width: 3px;
+    border-radius: 3px;
+    background: var(--accent);
+}
+
+.menu-item-icon {
+    flex: 0 0 1.5rem;
+    font-size: 1.15rem;
+    line-height: 1;
+    text-align: center;
+}
+
+.menu-item-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.menu-item-hint {
+    color: var(--text-muted);
+    font: 400 0.75rem var(--font-sans);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .burger-menu.open {
+        animation: none;
+    }
+
+    .burger-button span,
+    .menu-item {
+        transition: none;
+    }
+}
+
+
+/* ==========================================================================
+Barre de navigation ordinateur
+Sous 1025 px (tablette, téléphone), c'est le menu burger qui s'affiche.
+Style « segmenté » : un bloc arrondi qui regroupe les entrées, la page
+affichée en dégradé bleu, comme le titre du site.
+========================================================================== */
+.desktop-nav {
+    display: none;
+}
+
+.desktop-nav-list {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    width: fit-content;
+    margin: 0 auto;
+    padding: 4px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: rgba(255, 255, 255, 0.03);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+    list-style: none;
+}
+
+.desktop-nav-group {
+    position: relative;
+}
+
+.desktop-nav-trigger,
+.desktop-nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 2.4rem;
+    padding: 0 1.15rem;
+    border: 0;
+    border-radius: var(--radius-pill);
+    color: var(--text-muted);
+    background: transparent;
+    font: 600 0.9rem 'Poppins', var(--font-sans);
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color var(--transition), color var(--transition), box-shadow var(--transition);
+}
+
+.desktop-nav-trigger:hover,
+.desktop-nav-link:hover,
+.desktop-nav-group.open .desktop-nav-trigger {
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.07);
+}
+
+/* Rubrique ou entrée de la page affichée : même dégradé que le titre. */
+.desktop-nav-trigger.active,
+.desktop-nav-link.active {
+    color: #fff;
+    background: linear-gradient(90deg, #0077c2 0%, #0055d4 100%);
+    box-shadow: 0 4px 14px rgba(0, 114, 255, 0.35);
+}
+
+.desktop-nav-trigger.active:hover,
+.desktop-nav-link.active:hover,
+.desktop-nav-group.open .desktop-nav-trigger.active {
+    color: #fff;
+    background: linear-gradient(90deg, #007bc6 0%, #0a62e6 100%);
+}
+
+.desktop-nav-trigger:focus-visible,
+.desktop-nav-link:focus-visible,
+.desktop-nav-dropdown .menu-item:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+}
+
+.desktop-nav-chevron {
+    width: 0.8rem;
+    height: 0.8rem;
+    opacity: 0.8;
+    transition: transform var(--transition);
+}
+
+.desktop-nav-group.open .desktop-nav-chevron {
+    transform: rotate(180deg);
+}
+
+/* Petit séparateur vertical entre les rubriques et les accès directs (Favoris, Avis). */
+.desktop-nav-group + .desktop-nav-item {
+    position: relative;
+    margin-left: var(--space-2);
+    padding-left: var(--space-2);
+}
+
+.desktop-nav-group + .desktop-nav-item::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 25%;
+    bottom: 25%;
+    width: 1px;
+    background: var(--border);
+}
+
+/* Menu déroulant centré sous son bouton. */
+.desktop-nav-dropdown {
+    position: absolute;
+    top: calc(100% + 0.6rem);
+    left: 50%;
+    width: 270px;
+    padding: var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    box-shadow: var(--shadow-lg);
+    text-align: left;
+    transform: translateX(-50%);
+    z-index: 10;
+    animation: nav-dropdown-in var(--transition);
+}
+
+@keyframes nav-dropdown-in {
+    from {
+        opacity: 0;
+        transform: translate(-50%, -6px);
+    }
+}
+
+/* `.menu-items` est en grille : sans cette règle, l'attribut hidden serait ignoré. */
+.desktop-nav-dropdown[hidden] {
+    display: none;
+}
+
+@media (min-width: 1025px) {
+    .burger-button,
+    .burger-menu,
+    .burger-menu.open {
+        display: none;
+    }
+
+    .desktop-nav {
+        display: block;
+        width: 100%;
+        margin-top: var(--space-3);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .desktop-nav-dropdown {
+        animation: none;
+    }
+
+    .desktop-nav-trigger,
+    .desktop-nav-link,
+    .desktop-nav-chevron {
+        transition: none;
+    }
+}
 
 /* Extra top spacing only when the site runs as an installed PWA. */
 @media (display-mode: standalone) {

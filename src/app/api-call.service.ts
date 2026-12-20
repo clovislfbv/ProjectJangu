@@ -877,6 +877,52 @@ export class ApiCallService {
         );
     }
 
+    /**
+     * Séries dont au moins un épisode a été diffusé ces `days` derniers jours (nouvelles séries
+     * comme nouvelles saisons). `air_date` porte sur les épisodes, contrairement à
+     * `first_air_date` qui ne vise que le tout premier épisode de la série.
+     */
+    getRecentlyAiredTvShows(page: number = 1, days: number = 7): Observable<PopularTvResponse> {
+        const today = new Date();
+        const from = new Date(today);
+        from.setDate(today.getDate() - days);
+        const timezone = this.getUserTimezone();
+        const timezoneParam = timezone ? `&timezone=${encodeURIComponent(timezone)}` : '';
+
+        return this.getWithLanguageFallback<PopularTvResponse>(
+            (language) => `${this.tmdbBaseUrl}/discover/tv?include_adult=false&language=${encodeURIComponent(language)}&page=${page}`
+                + `&air_date.gte=${this.formatLocalDate(from)}&air_date.lte=${this.formatLocalDate(today)}`
+                + `&sort_by=popularity.desc${timezoneParam}`,
+            (response) => Array.isArray(response?.results) && response.results.length > 0,
+            this.getLanguageFallbacks(),
+        );
+    }
+
+    /** Séries dont un épisode sera diffusé dans les 7 prochains jours (endpoint TMDB `tv/on_the_air`). */
+    getOnTheAirTvShows(page: number = 1): Observable<PopularTvResponse> {
+        const timezone = this.getUserTimezone();
+        const timezoneParam = timezone ? `&timezone=${encodeURIComponent(timezone)}` : '';
+        return this.getWithLanguageFallback<PopularTvResponse>(
+            (language) => `${this.tmdbBaseUrl}/tv/on_the_air?language=${encodeURIComponent(language)}&page=${page}${timezoneParam}`,
+            (response) => Array.isArray(response?.results) && response.results.length > 0,
+            this.getLanguageFallbacks(),
+        );
+    }
+
+    /** Date au format AAAA-MM-JJ dans le fuseau local (toISOString passerait en UTC et décalerait le jour). */
+    private formatLocalDate(date: Date): string {
+        const pad = (value: number) => String(value).padStart(2, '0');
+        return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+    }
+
+    private getUserTimezone(): string {
+        try {
+            return Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+        } catch {
+            return '';
+        }
+    }
+
     getTvRecommendations(tvId: number, page: number = 1): Observable<PopularTvResponse> {
         return this.getWithLanguageFallback<PopularTvResponse>(
             (language) => `${this.tmdbBaseUrl}/tv/${tvId}/recommendations?language=${language}&page=${page}`,

@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, HostListener, NgZone, OnDestroy, ViewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, NgZone, OnDestroy, ViewChild } from '@angular/core';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { MovieListComponent } from './movie-list/movie-list.component';
@@ -10,6 +10,70 @@ import { PullToRefreshComponent } from './pull-to-refresh/pull-to-refresh.compon
 import { MovixUrlService } from './movix-url';
 import { WebflixUrlService } from './webflix-url';
 
+type CatalogMenuItemId =
+    | 'now-playing'
+    | 'popular-movies'
+    | 'upcoming-movies'
+    | 'popular-tv'
+    | 'recent-episodes-tv'
+    | 'on-the-air-tv';
+
+type MenuItemId = CatalogMenuItemId | 'favorites' | 'feedback';
+
+interface MenuItem {
+    id: MenuItemId;
+    icon: string;
+    label: string;
+    /** Précision affichée sous l'intitulé (facultative). */
+    hint?: string;
+    /** Intitulé court pour la barre de navigation ordinateur (facultatif). */
+    shortLabel?: string;
+}
+
+interface MenuSection {
+    id: string;
+    title: string;
+    /** Barre ordinateur : rubrique en menu déroulant, ou entrées affichées directement. */
+    desktop: 'dropdown' | 'links';
+    items: MenuItem[];
+}
+
+/**
+ * Contenu de la navigation, regroupé par rubrique. L'ordre ici est l'ordre d'affichage.
+ * Sert à la fois au menu burger (téléphone, tablette) et à la barre de navigation (ordinateur).
+ */
+export const MENU_SECTIONS: MenuSection[] = [
+    {
+        id: 'movies',
+        title: 'Films',
+        desktop: 'dropdown',
+        items: [
+            { id: 'now-playing', icon: '🎬', label: "À l'affiche" },
+            { id: 'popular-movies', icon: '🔥', label: 'Populaires' },
+            { id: 'upcoming-movies', icon: '🍿', label: 'Bientôt au cinéma' },
+        ],
+    },
+    {
+        id: 'tv',
+        title: 'Séries',
+        desktop: 'dropdown',
+        items: [
+            { id: 'popular-tv', icon: '📺', label: 'Populaires' },
+            { id: 'recent-episodes-tv', icon: '🆕', label: 'Nouveaux épisodes', hint: '7 derniers jours' },
+            { id: 'on-the-air-tv', icon: '📅', label: 'Épisodes à venir', hint: '7 prochains jours' },
+        ],
+    },
+    {
+        id: 'personal',
+        title: 'Mon espace',
+        desktop: 'links',
+        items: [
+            { id: 'favorites', icon: '❤️', label: 'Mes favoris', shortLabel: 'Favoris' },
+            { id: 'feedback', icon: '💬', label: 'Donner un avis', shortLabel: 'Avis' },
+        ],
+    },
+];
+
 @Component({
     selector: 'app-root',
     standalone: true,
@@ -17,14 +81,20 @@ import { WebflixUrlService } from './webflix-url';
     templateUrl: './app.component.html',
     styleUrls: ['./app.component.css'],
 })
-export class AppComponent implements AfterViewInit, OnDestroy {
+export class AppComponent implements OnDestroy {
     title = 'ProjectJangu';
     isMenuOpen = false;
     activeMediaType: 'movie' | 'tv' = 'movie';
     areHiddenLinksUnlocked = hasEnhancedExperienceEnabled();
     activeView: 'catalog' | 'feedback' | 'favorites' = 'catalog';
+    readonly menuSections = MENU_SECTIONS;
+    /** Dernière liste du catalogue choisie dans le menu (reste surlignée au retour des favoris). */
+    private activeCatalogItem: CatalogMenuItemId = 'now-playing';
+    /** Rubrique dont le menu déroulant est ouvert dans la barre ordinateur. */
+    openNavSection: string | null = null;
 
-    @ViewChild('appHeader') private appHeader?: ElementRef<HTMLElement>;
+    private observedHeader?: HTMLElement;
+    @ViewChild(MovieListComponent) private movieList?: MovieListComponent;
     private headerObserver?: ResizeObserver;
     private readonly viewSubscription: Subscription;
     private overlayOpen = false;
@@ -63,22 +133,40 @@ export class AppComponent implements AfterViewInit, OnDestroy {
 
     /**
      * L'en-tête est fixe : sa hauteur change (filtres ouverts, page « avis » sans recherche,
-     * encoche en PWA). On la mesure et on la publie dans `--header-height`, que le CSS utilise
-     * pour décaler le contenu. Les valeurs en pixels du CSS ne servent plus que de secours.
+     * encoche en PWA, barre de navigation ordinateur). On la mesure et on la publie dans
+     * `--header-height`, que le CSS utilise pour décaler le contenu. Les valeurs en pixels du CSS
+     * ne servent plus que de secours.
+     *
+     * Angular appelle ce setter à chaque fois que l'élément de l'en-tête change : au premier
+     * affichage, mais aussi quand l'en-tête est recréé (mise à jour à chaud du serveur de dev).
+     * Sans cela, on continuait de mesurer l'ancien en-tête, retiré de la page : sa hauteur valait
+     * 0 px et tout le contenu passait sous l'en-tête.
      */
-    ngAfterViewInit(): void {
-        const header = this.appHeader?.nativeElement;
+    @ViewChild('appHeader')
+    private set appHeader(ref: ElementRef<HTMLElement> | undefined) {
+        this.observeHeader(ref?.nativeElement);
+    }
+
+    private observeHeader(header: HTMLElement | undefined): void {
+        if (header === this.observedHeader) return;
+        this.headerObserver?.disconnect();
+        this.observedHeader = header;
         if (!header || typeof ResizeObserver === 'undefined') return;
 
-        const publishHeight = () =>
-     this.elementRef.nativeElement.style.setProperty('--header-height', `${Math.ceil(header.getBoundingClientRect().height)}px`);
+        const host = this.elementRef.nativeElement;
+        const publishHeight = () => {
+            // En-tête retiré de la page, ou pas encore affiché : on garde la dernière bonne valeur.
+            if (!header.isConnected) return;
+            const height = Math.ceil(header.getBoundingClientRect().height);
+            if (height > 0) host.style.setProperty('--header-height', `${height}px`);
+        };
         publishHeight();
         this.headerObserver = new ResizeObserver(publishHeight);
         // « border-box » : suit aussi les changements de marges intérieures de l'en-tête
- // (changement de breakpoint, rotation), pas seulement ceux de son contenu.
+        // (changement de breakpoint, rotation), pas seulement ceux de son contenu.
         this.headerObserver.observe(header, { box: 'border-box' });
- // La police du titre peut modifier la hauteur après le premier affichage.
- document.fonts?.ready.then(publishHeight);
+        // La police du titre peut modifier la hauteur après le premier affichage.
+        document.fonts?.ready.then(publishHeight);
     }
 
     ngOnDestroy(): void {
@@ -95,25 +183,103 @@ export class AppComponent implements AfterViewInit, OnDestroy {
         this.isMenuOpen = false;
     }
 
+    /** Ouvre ou ferme un menu déroulant de la barre ordinateur (un seul ouvert à la fois). */
+    toggleNavSection(id: string): void {
+        this.openNavSection = this.openNavSection === id ? null : id;
+    }
+
+    closeNavSection(): void {
+        this.openNavSection = null;
+    }
+
+    /** Rubrique contenant la page affichée : son bouton est surligné dans la barre. */
+    isSectionActive(section: MenuSection): boolean {
+        return section.items.some((item) => item.id === this.activeMenuItem);
+    }
+
+    /**
+     * Navigation au clavier : le menu déroulant se ferme quand le focus en sort (Tab).
+     * Un clic ne donne pas toujours le focus (Safari) : ce cas est géré par `pointerdown`.
+     */
+    onNavGroupFocusOut(event: FocusEvent): void {
+        const group = event.currentTarget as HTMLElement;
+        const next = event.relatedTarget;
+        if (next instanceof Node && !group.contains(next)) this.closeNavSection();
+    }
+
     @HostListener('document:pointerdown', ['$event'])
     closeMenuWhenClickingOutside(event: PointerEvent): void {
-        if (!this.isMenuOpen) return;
         const target = event.target;
         if (!(target instanceof Node)) return;
+        const host = this.elementRef.nativeElement;
 
-        const clickedBurgerButton = this.elementRef.nativeElement.querySelector('.burger-button')?.contains(target);
-        const clickedMenu = this.elementRef.nativeElement.querySelector('.burger-menu')?.contains(target);
-        if (!clickedBurgerButton && !clickedMenu) this.closeMenu();
+        if (this.isMenuOpen) {
+            const clickedBurgerButton = host.querySelector('.burger-button')?.contains(target);
+            const clickedMenu = host.querySelector('.burger-menu')?.contains(target);
+            if (!clickedBurgerButton && !clickedMenu) this.closeMenu();
+        }
+        // Un clic dans la barre (autre rubrique, entrée) est géré par le bouton lui-même.
+        if (this.openNavSection && !host.querySelector('.desktop-nav')?.contains(target)) {
+            this.closeNavSection();
+        }
     }
 
     @HostListener('document:keydown.escape')
     closeMenuWithEscape(): void {
+        if (this.openNavSection) {
+            // Le focus revient sur le bouton de la rubrique, sinon il serait perdu dans la page.
+            const trigger = this.elementRef.nativeElement.querySelector<HTMLElement>(`#nav-trigger-${this.openNavSection}`);
+            this.closeNavSection();
+            trigger?.focus();
+        }
         this.closeMenu();
     }
 
     @HostListener('window:resize')
     @HostListener('window:orientationchange')
     closeMenuWhenViewportChanges(): void {
+        this.closeMenu();
+        this.closeNavSection();
+    }
+
+    /** Entrée du menu correspondant à la page affichée. */
+    get activeMenuItem(): MenuItemId {
+        return this.activeView === 'catalog' ? this.activeCatalogItem : this.activeView;
+    }
+
+    selectMenuItem(id: MenuItemId): void {
+        this.closeNavSection();
+        if (id === 'favorites') return this.showFavorites();
+        if (id === 'feedback') return this.showFeedback();
+
+        this.activeCatalogItem = id;
+        const list = this.movieList;
+        switch (id) {
+            case 'now-playing':
+                this.selectMediaType('movie');
+                list?.showNowPlayingMovies();
+                break;
+            case 'popular-movies':
+                this.selectMediaType('movie');
+                list?.showPopularMovies();
+                break;
+            case 'upcoming-movies':
+                this.selectMediaType('movie');
+                list?.showUpcomingMovies();
+                break;
+            case 'popular-tv':
+                this.selectMediaType('tv');
+                list?.showPopularTvShows();
+                break;
+            case 'recent-episodes-tv':
+                this.selectMediaType('tv');
+                list?.showRecentEpisodesTvShows();
+                break;
+            case 'on-the-air-tv':
+                this.selectMediaType('tv');
+                list?.showOnTheAirTvShows();
+                break;
+        }
         this.closeMenu();
     }
 

@@ -12,29 +12,150 @@
         </button>
         <h1>Movie browser</h1>
     </div>
-    <nav id="main-menu" class="burger-menu" [class.open]="isMenuOpen" aria-label="Navigation principale">
-        <button type="button" (click)="selectMediaType('movie'); movieList.showNowPlayingMovies(); closeMenu()">🎬 Films à l'affiche</button>
-        <button type="button" (click)="selectMediaType('movie'); movieList.showPopularMovies(); closeMenu()">🔥 Films populaires</button>
-        <button type="button" (click)="selectMediaType('movie'); movieList.showUpcomingMovies(); closeMenu()">🍿 Films à venir</button>
-        <button type="button" (click)="selectMediaType('tv'); movieList.showPopularTvShows(); closeMenu()">📺 Séries populaires</button>
-        <button type="button" (click)="showFavorites()">❤️ Mes favoris</button>
-        <button type="button" (click)="showFeedback()">💬 Donner un avis</button>
+    <nav
+        id="main-menu"
+        class="burger-menu"
+        [class.open]="isMenuOpen"
+        aria-label="Navigation principale"
+    >
+        @for (section of menuSections; track section.id) {
+            <section class="menu-section" [attr.aria-labelledby]="'menu-title-' + section.id">
+                <h2 class="menu-section-title" [id]="'menu-title-' + section.id">
+                    {{ section.title }}
+                </h2>
+                <ul class="menu-items">
+                    @for (item of section.items; track item.id) {
+                        <li>
+                            <button
+                                type="button"
+                                class="menu-item"
+                                [class.active]="activeMenuItem === item.id"
+                                [attr.aria-current]="activeMenuItem === item.id ? 'page' : null"
+                                (click)="selectMenuItem(item.id)"
+                            >
+                                <span class="menu-item-icon" aria-hidden="true">{{
+                                    item.icon
+                                }}</span>
+                                <span class="menu-item-text">
+                                    <span class="menu-item-label">{{ item.label }}</span>
+                                    @if (item.hint) {
+                                        <span class="menu-item-hint">{{ item.hint }}</span>
+                                    }
+                                </span>
+                            </button>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
     </nav>
     @if (activeView === 'catalog') {
         <app-search-bar
             [mediaType]="activeMediaType"
-            (search)="movieList.search($event.query, $event.alphabetic, $event.year, $event.genre, $event.country)"
+            (search)="
+                movieList.search(
+                    $event.query,
+                    $event.alphabetic,
+                    $event.year,
+                    $event.genre,
+                    $event.country
+                )
+            "
             (selectMovie)="movieList.onSelect($event)"
             (selectTvShow)="movieList.selectTvShow($event)"
             (selectPerson)="movieList.openPerson($event)"
         ></app-search-bar>
     }
+    <!-- Barre de navigation ordinateur (le menu burger prend le relais sous 1025 px, voir le CSS). -->
+    <nav class="desktop-nav" aria-label="Navigation principale">
+        <ul class="desktop-nav-list">
+            @for (section of menuSections; track section.id) {
+                @if (section.desktop === 'dropdown') {
+                    <li
+                        class="desktop-nav-group"
+                        [class.open]="openNavSection === section.id"
+                        (focusout)="onNavGroupFocusOut($event)"
+                    >
+                        <button
+                            type="button"
+                            class="desktop-nav-trigger"
+                            [id]="'nav-trigger-' + section.id"
+                            [class.active]="isSectionActive(section)"
+                            [attr.aria-expanded]="openNavSection === section.id"
+                            [attr.aria-controls]="'nav-dropdown-' + section.id"
+                            (click)="toggleNavSection(section.id)"
+                        >
+                            {{ section.title }}
+                            <svg class="desktop-nav-chevron" viewBox="0 0 16 16" aria-hidden="true">
+                                <path
+                                    d="m4 6 4 4 4-4"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                />
+                            </svg>
+                        </button>
+                        <ul
+                            class="desktop-nav-dropdown menu-items"
+                            [id]="'nav-dropdown-' + section.id"
+                            [hidden]="openNavSection !== section.id"
+                        >
+                            @for (item of section.items; track item.id) {
+                                <li>
+                                    <button
+                                        type="button"
+                                        class="menu-item"
+                                        [class.active]="activeMenuItem === item.id"
+                                        [attr.aria-current]="
+                                            activeMenuItem === item.id ? 'page' : null
+                                        "
+                                        (click)="selectMenuItem(item.id)"
+                                    >
+                                        <span class="menu-item-icon" aria-hidden="true">{{
+                                            item.icon
+                                        }}</span>
+                                        <span class="menu-item-text">
+                                            <span class="menu-item-label">{{ item.label }}</span>
+                                            @if (item.hint) {
+                                                <span class="menu-item-hint">{{ item.hint }}</span>
+                                            }
+                                        </span>
+                                    </button>
+                                </li>
+                            }
+                        </ul>
+                    </li>
+                } @else {
+                    @for (item of section.items; track item.id) {
+                        <li class="desktop-nav-item">
+                            <button
+                                type="button"
+                                class="desktop-nav-link"
+                                [class.active]="activeMenuItem === item.id"
+                                [attr.aria-current]="activeMenuItem === item.id ? 'page' : null"
+                                (click)="selectMenuItem(item.id)"
+                            >
+                                <span aria-hidden="true">{{ item.icon }}</span>
+                                {{ item.shortLabel ?? item.label }}
+                            </button>
+                        </li>
+                    }
+                }
+            }
+        </ul>
+    </nav>
 </div>
 <app-pull-to-refresh></app-pull-to-refresh>
 <div class="body">
     <!-- Le catalogue est masqué hors de la page « catalogue », mais le composant reste affiché :
          les fiches (film, série, acteur) doivent pouvoir s'ouvrir par-dessus les favoris. -->
-    <app-movie-list #movieList [class.view-hidden]="activeView !== 'catalog'" [catalogHidden]="activeView !== 'catalog'"></app-movie-list>
+    <app-movie-list
+        #movieList
+        [class.view-hidden]="activeView !== 'catalog'"
+        [catalogHidden]="activeView !== 'catalog'"
+    ></app-movie-list>
     @if (activeView === 'feedback') {
         <app-feedback (submitted)="handleFeedbackSubmission($event)"></app-feedback>
     }

@@ -94,11 +94,79 @@ describe('AppComponent', () => {
   it('should place upcoming movies before popular TV shows in the burger menu', () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
-    const menuButtons = fixture.nativeElement.querySelectorAll('.burger-menu button') as NodeListOf<HTMLButtonElement>;
-    const labels = Array.from(menuButtons).map(button => button.textContent?.trim());
+    const titles = Array.from(
+      fixture.nativeElement.querySelectorAll('.burger-menu .menu-section-title') as NodeListOf<HTMLElement>,
+    ).map(title => title.textContent?.trim());
+    const labels = Array.from(
+      fixture.nativeElement.querySelectorAll('.burger-menu .menu-item-label') as NodeListOf<HTMLElement>,
+    ).map(label => label.textContent?.trim());
 
-    expect(labels.indexOf('🍿 Films à venir')).toBeGreaterThan(-1);
-    expect(labels.indexOf('🍿 Films à venir')).toBeLessThan(labels.indexOf('📺 Séries populaires'));
+    expect(titles).toEqual(['Films', 'Séries', 'Mon espace']);
+    expect(labels.indexOf('Bientôt au cinéma')).toBeGreaterThan(-1);
+    expect(labels.indexOf('Bientôt au cinéma')).toBeLessThan(labels.indexOf('Nouveaux épisodes'));
+  });
+
+  it('should highlight the page shown and keep the catalog entry after leaving favorites', () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+    const app = fixture.componentInstance;
+    const activeLabel = () =>
+      (fixture.nativeElement.querySelector('.menu-item.active .menu-item-label') as HTMLElement | null)?.textContent?.trim();
+
+    expect(activeLabel()).toBe("À l'affiche");
+
+    app.selectMenuItem('recent-episodes-tv');
+    fixture.detectChanges();
+    expect(activeLabel()).toBe('Nouveaux épisodes');
+    expect(app.activeMediaType).toBe('tv');
+
+    app.selectMenuItem('favorites');
+    fixture.detectChanges();
+    expect(activeLabel()).toBe('Mes favoris');
+    expect(fixture.nativeElement.querySelectorAll('.burger-menu [aria-current="page"]').length).toBe(1);
+    expect(fixture.nativeElement.querySelectorAll('.desktop-nav [aria-current="page"]').length).toBe(1);
+  });
+
+  it('should open a desktop dropdown, close it after choosing an entry and highlight its section', () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+    const nav = fixture.nativeElement.querySelector('.desktop-nav') as HTMLElement;
+    const trigger = nav.querySelector('#nav-trigger-tv') as HTMLButtonElement;
+    const dropdown = nav.querySelector('#nav-dropdown-tv') as HTMLElement;
+
+    expect(dropdown.hidden).toBeTrue();
+    trigger.click();
+    fixture.detectChanges();
+    expect(dropdown.hidden).toBeFalse();
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+
+    const entry = Array.from(dropdown.querySelectorAll('button')).find(button =>
+      button.textContent?.includes('Épisodes à venir'),
+    ) as HTMLButtonElement;
+    entry.click();
+    fixture.detectChanges();
+
+    expect(dropdown.hidden).toBeTrue();
+    expect(fixture.componentInstance.activeMediaType).toBe('tv');
+    expect(trigger.classList).toContain('active');
+    expect((nav.querySelector('#nav-trigger-movies') as HTMLElement).classList).not.toContain('active');
+  });
+
+  it('should close the desktop dropdown on Escape, outside click, and give focus back to its button', () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+    const app = fixture.componentInstance;
+    const trigger = fixture.nativeElement.querySelector('#nav-trigger-movies') as HTMLButtonElement;
+
+    trigger.click();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    expect(app.openNavSection).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+
+    trigger.click();
+    document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    expect(app.openNavSection).toBeNull();
   });
 
   it('should show the favorites page from the burger menu', () => {

@@ -27,7 +27,15 @@ interface MovieListCriteria {
     country: string;
 }
 
-type MovieListView = 'now-playing' | 'popular' | 'upcoming' | 'popular-tv';
+type MovieListView = 'now-playing' | 'popular' | 'upcoming' | 'popular-tv' | 'recent-episodes-tv' | 'on-the-air-tv';
+
+const TV_VIEWS: ReadonlySet<MovieListView> = new Set<MovieListView>(['popular-tv', 'recent-episodes-tv', 'on-the-air-tv']);
+
+const TV_VIEW_ERRORS: Partial<Record<MovieListView, string>> = {
+    'popular-tv': 'Impossible de charger les séries populaires.',
+    'recent-episodes-tv': 'Impossible de charger les séries avec de nouveaux épisodes.',
+    'on-the-air-tv': 'Impossible de charger les séries bientôt diffusées.',
+};
 
 @Component({
     selector: 'app-movie-list',
@@ -262,7 +270,8 @@ export class MovieListComponent implements OnInit, AfterViewInit, OnDestroy {
             !trimmedQuery && !year && !genre && !country && alphabetic === 'popularity.desc';
         this.isLoading = true;
         this.loadError = null;
-        if (this.currentView === 'popular-tv') {
+        if (TV_VIEWS.has(this.currentView)) {
+            const tvView = this.currentView;
             this.isLoading = true;
             const hasTvFilters = Boolean(
                 trimmedQuery || year || genre || country || alphabetic !== 'popularity.desc'
@@ -271,7 +280,11 @@ export class MovieListComponent implements OnInit, AfterViewInit, OnDestroy {
                 ? this.api_call.searchTvShows(query, year, page)
                 : hasTvFilters
                   ? this.api_call.discoverTvShows(alphabetic, year, genre, country, page)
-                  : this.api_call.getPopularTvShows(page);
+                  : tvView === 'recent-episodes-tv'
+                    ? this.api_call.getRecentlyAiredTvShows(page)
+                    : tvView === 'on-the-air-tv'
+                      ? this.api_call.getOnTheAirTvShows(page)
+                      : this.api_call.getPopularTvShows(page);
             tvRequest.subscribe({
                 next: (res: PopularTvResponse) => {
                     if (generation !== this.requestGeneration) return;
@@ -308,7 +321,7 @@ export class MovieListComponent implements OnInit, AfterViewInit, OnDestroy {
                 },
                 error: () => {
                     this.isLoading = false;
-                    this.loadError = 'Impossible de charger les séries populaires.';
+                    this.loadError = TV_VIEW_ERRORS[tvView] ?? 'Impossible de charger les séries.';
                 },
             });
             return;
@@ -449,6 +462,30 @@ export class MovieListComponent implements OnInit, AfterViewInit, OnDestroy {
     showPopularTvShows(): void {
         this.activeMediaType = 'tv';
         this.currentView = 'popular-tv';
+        this.people = [];
+        this.resetAndLoad();
+    }
+
+    /** Séries dont un épisode est sorti ces 7 derniers jours (discover/tv + air_date). */
+    showRecentEpisodesTvShows(): void {
+        this.showTvView('recent-episodes-tv');
+    }
+
+    /** Séries dont un épisode sort dans les 7 prochains jours (tv/on_the_air). */
+    showOnTheAirTvShows(): void {
+        this.showTvView('on-the-air-tv');
+    }
+
+    private showTvView(view: MovieListView): void {
+        this.activeMediaType = 'tv';
+        this.currentView = view;
+        this.criteria = {
+            query: '',
+            alphabetic: 'popularity.desc',
+            year: '',
+            genre: '',
+            country: '',
+        };
         this.people = [];
         this.resetAndLoad();
     }
