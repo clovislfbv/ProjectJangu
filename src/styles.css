@@ -1,3 +1,7 @@
+/* Police des titres et du menu. Chargée ici (styles globaux) et non dans un composant :
+   le budget « anyComponentStyle » (8 kB) compte le CSS que Google Fonts renvoie, qui le dépasse. */
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&display=swap');
+
 /* ==========================================================================
    Design system — variables globales
    Le site est volontairement en thème sombre uniquement.
