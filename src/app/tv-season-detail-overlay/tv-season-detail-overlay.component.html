@@ -6,72 +6,101 @@
       </button>
     </div>
 
-    <p *ngIf="isLoading" class="status">Chargement de la saison…</p>
-    <p *ngIf="loadError" class="status error">Impossible de charger cette saison.</p>
+    @if (isLoading) {
+      <p class="status">Chargement de la saison…</p>
+    }
+    @if (loadError) {
+      <p class="status error">Impossible de charger cette saison.</p>
+    }
 
-    <ng-container *ngIf="details">
+    @if (details) {
       <header class="summary flat">
         <img
-   class="poster"
-   [src]="details.poster_path ? 'https://image.tmdb.org/t/p/w342' + details.poster_path : '/assets/placeholder-poster.png'"
-   [alt]="details.name"
-        >
+          class="poster"
+          [src]="details.poster_path ? 'https://image.tmdb.org/t/p/w342' + details.poster_path : '/assets/placeholder-poster.png'"
+          [alt]="details.name"
+          >
         <div class="summary-text">
-   <p class="eyebrow">{{ showName }}</p>
-   <h1 class="title">{{ details.name }}</h1>
-   <div class="chips">
-     <span class="chip">{{ details.episodes.length }} épisode(s)</span>
-            <span class="chip" *ngIf="details.air_date">{{ details.air_date | date:'longDate' }}</span>
-   </div>
+          <p class="eyebrow">{{ showName }}</p>
+          <h1 class="title">{{ details.name }}</h1>
+          <div class="chips">
+            <span class="chip">{{ details.episodes.length }} épisode(s)</span>
+            @if (details.air_date) {
+              <span class="chip">{{ details.air_date | date:'longDate' }}</span>
+            }
+          </div>
           <p class="overview">{{ details.overview || 'Aucun résumé disponible pour cette saison.' }}</p>
         </div>
       </header>
-
       <div class="details">
-        <section class="section" *ngIf="details.episodes.length">
-          <h2 class="section-title">Épisodes</h2>
-   <article *ngFor="let episode of details.episodes" class="episode-card">
-     <img
-       class="episode-still"
-       [src]="episode.still_path ? 'https://image.tmdb.org/t/p/w300' + episode.still_path : '/assets/placeholder-poster.png'"
-       [alt]="episode.name"
-       loading="lazy"
-     >
-     <div class="episode-body">
-<div class="episode-heading">
-  <h3 class="episode-title"><span class="episode-number">{{ episode.episode_number }}.</span> {{ episode.name }}</h3>
-         <span class="episode-rating" *ngIf="episode.vote_average">★ {{ episode.vote_average | number:'1.1-1' }}</span>
-       </div>
-       <div class="episode-meta" *ngIf="episode.air_date || episode.runtime">
-         <span class="chip" *ngIf="episode.air_date">{{ episode.air_date | date:'mediumDate' }}</span>
-         <span class="chip" *ngIf="episode.runtime">{{ episode.runtime }} min</span>
-       </div>
-       <p class="episode-overview">{{ episode.overview || 'Aucun résumé disponible.' }}</p>
-       <div class="episode-links" *ngIf="areHiddenLinksUnlocked && (isMoviezAvailable(episode, 'fr') || isMoviezAvailable(episode, 'vo'))">
-         <a *ngIf="isMoviezAvailable(episode, 'fr')" class="provider" [href]="moviezEpisodeUrl(episode, 'fr')" target="_blank" rel="noopener noreferrer">
-    <span class="provider-emoji" aria-hidden="true">⚡</span>
-    Moviez FR
-         </a>
-  <a *ngIf="isMoviezAvailable(episode, 'vo')" class="provider" [href]="moviezEpisodeUrl(episode, 'vo')" target="_blank" rel="noopener noreferrer">
-           <span class="provider-emoji" aria-hidden="true">⚡</span>
-    Moviez EN
-  </a>
-</div>
-       <ng-container *ngIf="episodeOnlyActors(episode) as episodeActors">
-         <div *ngIf="episodeActors.length" class="episode-guests">
-    <h4 class="guests-title">Invités de cet épisode</h4>
-    <div class="guest-list" tabindex="0" aria-label="Acteurs invités de cet épisode, défilement horizontal">
-      <button *ngFor="let actor of episodeActors" type="button" class="guest" (click)="selectActor.emit(actor)" [attr.aria-label]="'Voir le profil de ' + actor.name">
- <img [src]="actor.profile_path ? 'https://image.tmdb.org/t/p/w92' + actor.profile_path : '/assets/placeholder-profile.png'" [alt]="actor.name" loading="lazy">
- <span><strong>{{ actor.name }}</strong><small *ngIf="actor.character">{{ actor.character }}</small></span>
-      </button>
-           </div>
-  </div>
-       </ng-container>
-     </div>
-   </article>
+        @if (details.episodes.length) {
+          <section class="section">
+            <h2 class="section-title">Épisodes</h2>
+            @for (episode of details.episodes; track episode) {
+              <article class="episode-card">
+                <img
+                  class="episode-still"
+                  [src]="episode.still_path ? 'https://image.tmdb.org/t/p/w300' + episode.still_path : '/assets/placeholder-poster.png'"
+                  [alt]="episode.name"
+                  loading="lazy"
+                  >
+                <div class="episode-body">
+                  <div class="episode-heading">
+                    <h3 class="episode-title"><span class="episode-number">{{ episode.episode_number }}.</span> {{ episode.name }}</h3>
+                    @if (episode.vote_average) {
+                      <span class="episode-rating">★ {{ episode.vote_average | number:'1.1-1' }}</span>
+                    }
+                  </div>
+                  @if (episode.air_date || episode.runtime) {
+                    <div class="episode-meta">
+                      @if (episode.air_date) {
+                        <span class="chip">{{ episode.air_date | date:'mediumDate' }}</span>
+                      }
+                      @if (episode.runtime) {
+                        <span class="chip">{{ episode.runtime }} min</span>
+                      }
+                    </div>
+                  }
+                  <p class="episode-overview">{{ episode.overview || 'Aucun résumé disponible.' }}</p>
+                  @if (areHiddenLinksUnlocked && (isMoviezAvailable(episode, 'fr') || isMoviezAvailable(episode, 'vo'))) {
+                    <div class="episode-links">
+                      @if (isMoviezAvailable(episode, 'fr')) {
+                        <a class="provider" [href]="moviezEpisodeUrl(episode, 'fr')" target="_blank" rel="noopener noreferrer">
+                          <span class="provider-emoji" aria-hidden="true">⚡</span>
+                          Moviez FR
+                        </a>
+                      }
+                      @if (isMoviezAvailable(episode, 'vo')) {
+                        <a class="provider" [href]="moviezEpisodeUrl(episode, 'vo')" target="_blank" rel="noopener noreferrer">
+                          <span class="provider-emoji" aria-hidden="true">⚡</span>
+                          Moviez EN
+                        </a>
+                      }
+                    </div>
+                  }
+                  @if (episodeOnlyActors(episode); as episodeActors) {
+                    @if (episodeActors.length) {
+                      <div class="episode-guests">
+                        <h4 class="guests-title">Invités de cet épisode</h4>
+                        <div class="guest-list" tabindex="0" aria-label="Acteurs invités de cet épisode, défilement horizontal">
+                          @for (actor of episodeActors; track actor) {
+                            <button type="button" class="guest" (click)="selectActor.emit(actor)" [attr.aria-label]="'Voir le profil de ' + actor.name">
+                              <img [src]="actor.profile_path ? 'https://image.tmdb.org/t/p/w92' + actor.profile_path : '/assets/placeholder-profile.png'" [alt]="actor.name" loading="lazy">
+                              <span><strong>{{ actor.name }}</strong>@if (actor.character) {
+                              <small>{{ actor.character }}</small>
+                            }</span>
+                          </button>
+                        }
+                      </div>
+                    </div>
+                  }
+                }
+              </div>
+            </article>
+          }
         </section>
-      </div>
-    </ng-container>
-  </article>
+      }
+    </div>
+  }
+</article>
 </div>

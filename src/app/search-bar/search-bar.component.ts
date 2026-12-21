@@ -1,5 +1,5 @@
-import { Component, OnInit, Output, EventEmitter, Input, OnChanges, OnDestroy, SimpleChanges } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, Output, EventEmitter, Input, OnChanges, OnDestroy, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
+
 import { FormsModule } from '@angular/forms';
 import { ApiCallService, EXCLUDED_TV_GENRE_IDS, Genre, Movie, PersonSearchResult, TvShow } from '../api-call.service';
 import { forkJoin, of, Subject } from 'rxjs';
@@ -13,8 +13,9 @@ export type SearchSuggestion =
 @Component({
     selector: 'app-search-bar',
     standalone: true,
-    imports: [CommonModule, FormsModule],
+    imports: [FormsModule],
     templateUrl: './search-bar.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrls: ['./search-bar.component.css'],
 })
 export class SearchBarComponent implements OnInit, OnChanges, OnDestroy {

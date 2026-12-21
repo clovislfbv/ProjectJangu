@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Output, computed, signal } from '@angular/core';
+import { Component, EventEmitter, Output, computed, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FavoriteItem, FavoriteType, FavoritesService } from '../favorites.service';
 
 interface FavoriteSection {
@@ -26,6 +26,7 @@ function normalize(text: string): string {
     selector: 'app-favorites',
     standalone: true,
     templateUrl: './favorites.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './favorites.component.css',
 })
 export class FavoritesComponent {

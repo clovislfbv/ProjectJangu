@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
 import { ApiCallService, EXCLUDED_TV_GENRE_IDS, PersonDetails, PersonMovieCredit, PersonTvCredit, TvShow } from '../api-call.service';
 import { ShareButtonComponent } from '../share-button/share-button.component';
 import { FavoriteButtonComponent } from '../favorite-button/favorite-button.component';
@@ -10,6 +10,7 @@ import { DialogA11yDirective } from '../dialog-a11y.directive';
     standalone: true,
     imports: [CommonModule, ShareButtonComponent, FavoriteButtonComponent, DialogA11yDirective],
     templateUrl: './person-detail-overlay.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrls: ['../overlay.shared.css', './person-detail-overlay.component.css'],
 })
 export class PersonDetailOverlayComponent implements OnChanges {

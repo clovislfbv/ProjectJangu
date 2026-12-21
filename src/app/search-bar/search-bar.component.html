@@ -9,7 +9,7 @@
             type="text"
             class="form-control custom-input"
             placeholder="Rechercher…"
-     aria-label="Rechercher"
+            aria-label="Rechercher"
             [ngModel]="searchText"
             (ngModelChange)="onSearchTextChange($event)"
             name="searchText"
@@ -24,33 +24,38 @@
             inputmode="search"
             enterkeyhint="search"
             autocomplete="off"
-          />
-          <div *ngIf="suggestionsOpen" id="search-suggestions" class="suggestions" role="listbox">
-            <p *ngIf="suggestionsLoading && !suggestions.length" class="suggestions-status">Recherche…</p>
-            <button
-              *ngFor="let suggestion of suggestions; let index = index"
-              [id]="'search-suggestion-' + index"
-              class="suggestion"
-              [class.active]="index === activeSuggestionIndex"
-              type="button"
-              role="option"
-              [attr.aria-selected]="index === activeSuggestionIndex"
-              (mousedown)="$event.preventDefault()"
-              (click)="chooseSuggestion(suggestion, searchInput)"
-            >
-              <img [src]="suggestionImage(suggestion)" [alt]="suggestionTitle(suggestion)">
-              <span class="suggestion-copy">
-                <strong>{{ suggestionTitle(suggestion) }}</strong>
-                <small>{{ suggestion.type === 'movie' ? 'Film' : suggestion.type === 'tv' ? 'Série' : 'Acteur' }} · {{ suggestionSubtitle(suggestion) }}</small>
-              </span>
-            </button>
-          </div>
+            />
+          @if (suggestionsOpen) {
+            <div id="search-suggestions" class="suggestions" role="listbox">
+              @if (suggestionsLoading && !suggestions.length) {
+                <p class="suggestions-status">Recherche…</p>
+              }
+              @for (suggestion of suggestions; track suggestion; let index = $index) {
+                <button
+                  [id]="'search-suggestion-' + index"
+                  class="suggestion"
+                  [class.active]="index === activeSuggestionIndex"
+                  type="button"
+                  role="option"
+                  [attr.aria-selected]="index === activeSuggestionIndex"
+                  (mousedown)="$event.preventDefault()"
+                  (click)="chooseSuggestion(suggestion, searchInput)"
+                  >
+                  <img [src]="suggestionImage(suggestion)" [alt]="suggestionTitle(suggestion)">
+                  <span class="suggestion-copy">
+                    <strong>{{ suggestionTitle(suggestion) }}</strong>
+                    <small>{{ suggestion.type === 'movie' ? 'Film' : suggestion.type === 'tv' ? 'Série' : 'Acteur' }} · {{ suggestionSubtitle(suggestion) }}</small>
+                  </span>
+                </button>
+              }
+            </div>
+          }
         </div>
 
         <div class="button-group">
           <button class="search-btn" type="button" aria-label="Rechercher" (click)="onSearch(searchInput)">
             <svg class="btn-icon" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85zm-5.242.656a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"/></svg>
-     <span class="btn-label">Rechercher</span>
+            <span class="btn-label">Rechercher</span>
           </button>
 
           <button class="filter-btn" type="button" aria-label="Filtres" [attr.aria-expanded]="!isFirstClick" (click)="toggleFilters()">
@@ -62,57 +67,62 @@
     </div>
   </div>
 
-  <div class="row justify-content-center" *ngIf="!isFirstClick" id="filters">
-    <div class="col-auto all_filters">
-      <select
-        id="genre"
-        class="form-select custom-select"
-        [(ngModel)]="selectedGenre"
-        (ngModelChange)="onFilterChange()"
-      >
-        <option value="">Tous les genres</option>
-        <option *ngFor="let genre of genres" [value]="genre.id">
-          {{ genre.name }}
-        </option>
-      </select>
-
-      <select
-        id="countrySelect"
-        class="form-select custom-select"
-        [(ngModel)]="selectedCountry"
-        (ngModelChange)="onFilterChange()"
-      >
-        <option value="">Tous les pays</option>
-        <option *ngFor="let country of countries" [value]="country.code">
-          {{ country.name }}
-        </option>
-      </select>
-
-      <select
-        id="yearSelect"
-        class="form-select custom-select"
-        [(ngModel)]="selectedYear"
-        (ngModelChange)="onFilterChange()"
-      >
-        <option value="">Toutes les années</option>
-        <option *ngFor="let year of years" [value]="year">
-          {{ year }}
-        </option>
-      </select>
-
-      <select
-        name="alphabetic"
-        id="alphabeticSelect"
-        class="form-select custom-select"
-        [(ngModel)]="selectedAlphabetic"
-        (ngModelChange)="onFilterChange()"
-      >
-        <option value="popularity.desc">Par défaut</option>
-        <option value="title.asc">A → Z</option>
-        <option value="title.desc">Z → A</option>
-        <option value="vote_average.desc">Mieux notés → moins bien notés</option>
- <option value="vote_average.asc">Moins bien notés → mieux notés</option>
-      </select>
+  @if (!isFirstClick) {
+    <div class="row justify-content-center" id="filters">
+      <div class="col-auto all_filters">
+        <select
+          id="genre"
+          class="form-select custom-select"
+          [(ngModel)]="selectedGenre"
+          (ngModelChange)="onFilterChange()"
+          >
+          <option value="">Tous les genres</option>
+          @for (genre of genres; track genre) {
+            <option [value]="genre.id">
+              {{ genre.name }}
+            </option>
+          }
+        </select>
+        <select
+          id="countrySelect"
+          class="form-select custom-select"
+          [(ngModel)]="selectedCountry"
+          (ngModelChange)="onFilterChange()"
+          >
+          <option value="">Tous les pays</option>
+          @for (country of countries; track country) {
+            <option [value]="country.code">
+              {{ country.name }}
+            </option>
+          }
+        </select>
+        <select
+          id="yearSelect"
+          class="form-select custom-select"
+          [(ngModel)]="selectedYear"
+          (ngModelChange)="onFilterChange()"
+          >
+          <option value="">Toutes les années</option>
+          @for (year of years; track year) {
+            <option [value]="year">
+              {{ year }}
+            </option>
+          }
+        </select>
+        <select
+          name="alphabetic"
+          id="alphabeticSelect"
+          class="form-select custom-select"
+          [(ngModel)]="selectedAlphabetic"
+          (ngModelChange)="onFilterChange()"
+          >
+          <option value="popularity.desc">Par défaut</option>
+          <option value="title.asc">A → Z</option>
+          <option value="title.desc">Z → A</option>
+          <option value="vote_average.desc">Mieux notés → moins bien notés</option>
+          <option value="vote_average.asc">Moins bien notés → mieux notés</option>
+        </select>
+      </div>
     </div>
-  </div>
+  }
 </div>

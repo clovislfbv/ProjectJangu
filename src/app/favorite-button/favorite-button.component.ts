@@ -1,10 +1,11 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { FavoriteType, FavoritesService } from '../favorites.service';
 
 @Component({
     selector: 'app-favorite-button',
     standalone: true,
     templateUrl: './favorite-button.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrls: ['./favorite-button.component.css'],
 })
 export class FavoriteButtonComponent {

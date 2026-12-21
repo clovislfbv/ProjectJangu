@@ -1,13 +1,14 @@
-import { Component, Input, OnDestroy } from '@angular/core';
-import { NgIf } from '@angular/common';
+import { Component, Input, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
+
 
 export type ShareEntityType = 'movie' | 'tv' | 'actor';
 
 @Component({
     selector: 'app-share-button',
     standalone: true,
-    imports: [NgIf],
+    imports: [],
     templateUrl: './share-button.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrls: ['./share-button.component.css'],
 })
 export class ShareButtonComponent implements OnDestroy {

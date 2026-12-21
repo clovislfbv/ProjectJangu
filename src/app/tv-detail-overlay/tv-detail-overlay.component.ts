@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ApiCallService, CastMember, EXCLUDED_TV_GENRE_IDS, TvSeasonSummary, TvShow, TvShowDetails, WatchProvider } from '../api-call.service';
 import { TvSeasonDetailOverlayComponent } from '../tv-season-detail-overlay/tv-season-detail-overlay.component';
@@ -17,6 +17,7 @@ import { ReviewsSectionComponent } from '../reviews-section/reviews-section.comp
     standalone: true,
     imports: [CommonModule, TvSeasonDetailOverlayComponent, ShareButtonComponent, FavoriteButtonComponent, DialogA11yDirective, ReviewsSectionComponent],
     templateUrl: './tv-detail-overlay.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrls: ['../overlay.shared.css', './tv-detail-overlay.component.css'],
 })
 export class TvDetailOverlayComponent implements OnChanges, OnDestroy {

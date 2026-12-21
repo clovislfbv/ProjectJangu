@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { AppRefreshService } from '../app-refresh.service';
 
 type PullState = 'idle' | 'pulling' | 'ready' | 'refreshing' | 'offline';
@@ -19,6 +19,7 @@ const OFFLINE_MESSAGE_DURATION_MS = 2500;
     selector: 'app-pull-to-refresh',
     standalone: true,
     templateUrl: './pull-to-refresh.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './pull-to-refresh.component.css',
 })
 export class PullToRefreshComponent implements OnInit, OnDestroy {

@@ -1,5 +1,5 @@
-import { AfterViewInit, Component, ElementRef, Input, OnDestroy, OnInit, ViewChild } from '@angular/core';
-import { CommonModule, NgFor, NgIf } from '@angular/common';
+import { AfterViewInit, Component, ElementRef, Input, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
+
 import { MovieComponent } from '../movie/movie.component';
 import { MovieDetailOverlayComponent } from '../movie-detail-overlay/movie-detail-overlay.component';
 import {
@@ -41,15 +41,13 @@ const TV_VIEW_ERRORS: Partial<Record<MovieListView, string>> = {
     selector: 'app-movie-list',
     standalone: true,
     imports: [
-        CommonModule,
-        NgFor,
-        NgIf,
-        MovieComponent,
-        MovieDetailOverlayComponent,
-        PersonDetailOverlayComponent,
-        TvDetailOverlayComponent,
-    ],
+    MovieComponent,
+    MovieDetailOverlayComponent,
+    PersonDetailOverlayComponent,
+    TvDetailOverlayComponent
+],
     templateUrl: './movie-list.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrls: ['./movie-list.component.css'],
 })
 export class MovieListComponent implements OnInit, AfterViewInit, OnDestroy {

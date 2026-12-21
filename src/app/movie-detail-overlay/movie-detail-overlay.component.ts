@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, OnChanges, SimpleChanges, OnInit, OnDestroy, inject } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnChanges, SimpleChanges, OnInit, OnDestroy, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DomSanitizer, SafeHtml, SafeResourceUrl } from '@angular/platform-browser';
 import { ApiCallService, CastMember, Movie, MovieDetailsResponse, MovieReview, StreamingLink } from '../api-call.service';
@@ -29,6 +29,7 @@ type TranslationStatus = 'loading' | 'done' | 'error';
     imports: [CommonModule, ShareButtonComponent, FavoriteButtonComponent, DialogA11yDirective],
     standalone: true,
     templateUrl: './movie-detail-overlay.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrls: ['../overlay.shared.css', './movie-detail-overlay.component.css'],
 })
 export class MovieDetailOverlayComponent implements OnChanges, OnInit, OnDestroy {

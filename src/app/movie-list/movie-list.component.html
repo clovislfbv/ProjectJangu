@@ -1,98 +1,119 @@
 <div class="movie-list" [class.catalog-hidden]="catalogHidden">
-  <section *ngIf="people.length" class="people-results" aria-label="Profils d'acteurs">
-    <h2>Acteurs</h2>
-    <div class="people-list">
-      <button *ngFor="let person of people" class="person-result" type="button" (click)="openPerson(person)">
-        <img [src]="person.profile_path ? 'https://image.tmdb.org/t/p/w185' + person.profile_path : '/assets/placeholder-profile.png'" [alt]="person.name">
-        <span class="person-result-info">
-   <strong>{{ person.name }}</strong>
-          <small *ngIf="person.known_for.length">
-     {{ person.known_for[0].title || person.known_for[0].name }}
-     <ng-container *ngIf="person.known_for[1]"> · {{ person.known_for[1].title || person.known_for[1].name }}</ng-container>
-   </small>
-   <span class="profile-link">Voir le profil et ses films →</span>
-        </span>
-      </button>
-    </div>
-  </section>
+  @if (people.length) {
+    <section class="people-results" aria-label="Profils d'acteurs">
+      <h2>Acteurs</h2>
+      <div class="people-list">
+        @for (person of people; track person) {
+          <button class="person-result" type="button" (click)="openPerson(person)">
+            <img [src]="person.profile_path ? 'https://image.tmdb.org/t/p/w185' + person.profile_path : '/assets/placeholder-profile.png'" [alt]="person.name">
+            <span class="person-result-info">
+              <strong>{{ person.name }}</strong>
+              @if (person.known_for.length) {
+                <small>
+                  {{ person.known_for[0].title || person.known_for[0].name }}
+                  @if (person.known_for[1]) {
+                    · {{ person.known_for[1].title || person.known_for[1].name }}
+                  }
+                </small>
+              }
+              <span class="profile-link">Voir le profil et ses films →</span>
+            </span>
+          </button>
+        }
+      </div>
+    </section>
+  }
   <div class="movie-list-body">
-    <app-movie
-      *ngFor="let movie of movies"
-      [title]="movie.title"
-      [posterPath]="movie.poster_path"
-      [rating]="movie.vote_average"
-      (select)="onSelect(movie)"
-    ></app-movie>
-    <app-movie
-      *ngFor="let show of tvShows"
-      [title]="show.name"
-      [posterPath]="show.poster_path || ''"
-      [rating]="show.vote_average"
-      (select)="selectTvShow(show)"
-    ></app-movie>
+    @for (movie of movies; track movie) {
+      <app-movie
+        [title]="movie.title"
+        [posterPath]="movie.poster_path"
+        [rating]="movie.vote_average"
+        (select)="onSelect(movie)"
+      ></app-movie>
+    }
+    @for (show of tvShows; track show) {
+      <app-movie
+        [title]="show.name"
+        [posterPath]="show.poster_path || ''"
+        [rating]="show.vote_average"
+        (select)="selectTvShow(show)"
+      ></app-movie>
+    }
 
     <!-- API/configuration error message -->
-    <div *ngIf="loadError && !isLoading" class="no-movies-message" role="alert">
-      <div class="no-movies-content">
- <i class="no-movies-icon">⚠️</i>
-        <h3>Erreur de chargement</h3>
- <p>{{ loadError }}</p>
+    @if (loadError && !isLoading) {
+      <div class="no-movies-message" role="alert">
+        <div class="no-movies-content">
+          <i class="no-movies-icon">⚠️</i>
+          <h3>Erreur de chargement</h3>
+          <p>{{ loadError }}</p>
+        </div>
       </div>
-    </div>
+    }
 
     <!-- No results message -->
-    <div *ngIf="movies.length === 0 && tvShows.length === 0 && !isLoading && !loadError" class="no-movies-message">
-      <div class="no-movies-content">
-        <i class="no-movies-icon">🎬</i>
-        <h3>Aucun résultat</h3>
-        <p>Essayez de modifier votre recherche ou vos filtres, ou parcourez les contenus populaires.</p>
+    @if (movies.length === 0 && tvShows.length === 0 && !isLoading && !loadError) {
+      <div class="no-movies-message">
+        <div class="no-movies-content">
+          <i class="no-movies-icon">🎬</i>
+          <h3>Aucun résultat</h3>
+          <p>Essayez de modifier votre recherche ou vos filtres, ou parcourez les contenus populaires.</p>
+        </div>
       </div>
-    </div>
+    }
 
     <!-- Loading : skeletons (12 au premier chargement, 6 pour la suite du scroll infini) -->
-    <ng-container *ngIf="isLoading">
-      <div class="movie-skeleton" *ngFor="let n of [1, 2, 3, 4, 5, 6]" aria-hidden="true">
-        <div class="skeleton-poster"></div>
-        <div class="skeleton-line"></div>
-        <div class="skeleton-line short"></div>
-      </div>
-      <ng-container *ngIf="movies.length === 0 && tvShows.length === 0">
- <div class="movie-skeleton" *ngFor="let n of [7, 8, 9, 10, 11, 12]" aria-hidden="true">
-   <div class="skeleton-poster"></div>
-   <div class="skeleton-line"></div>
+    @if (isLoading) {
+      @for (n of [1, 2, 3, 4, 5, 6]; track n) {
+        <div class="movie-skeleton" aria-hidden="true">
+          <div class="skeleton-poster"></div>
+          <div class="skeleton-line"></div>
           <div class="skeleton-line short"></div>
- </div>
-      </ng-container>
+        </div>
+      }
+      @if (movies.length === 0 && tvShows.length === 0) {
+        @for (n of [7, 8, 9, 10, 11, 12]; track n) {
+          <div class="movie-skeleton" aria-hidden="true">
+            <div class="skeleton-poster"></div>
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line short"></div>
+          </div>
+        }
+      }
       <p class="sr-only" role="status">Chargement des contenus…</p>
-    </ng-container>
+    }
 
     <div #scrollSentinel class="scroll-sentinel" aria-hidden="true"></div>
   </div>
 
-  <app-movie-detail-overlay
-    *ngIf="selectedMovie"
-    [movie]="selectedMovie"
-    (close)="closeMovie()"
-    (selectActor)="openActor($event)"
-    (selectMovie)="onSelect($event)"
-  ></app-movie-detail-overlay>
+  @if (selectedMovie) {
+    <app-movie-detail-overlay
+      [movie]="selectedMovie"
+      (close)="closeMovie()"
+      (selectActor)="openActor($event)"
+      (selectMovie)="onSelect($event)"
+    ></app-movie-detail-overlay>
+  }
 
-  <app-person-detail-overlay
-    *ngIf="selectedPersonId"
-    [personId]="selectedPersonId"
-    (close)="closeActor()"
-    (selectMovie)="openMovieFromActor($event)"
-    (selectTvShow)="openTvShowFromActor($event)"
-  ></app-person-detail-overlay>
+  @if (selectedPersonId) {
+    <app-person-detail-overlay
+      [personId]="selectedPersonId"
+      (close)="closeActor()"
+      (selectMovie)="openMovieFromActor($event)"
+      (selectTvShow)="openTvShowFromActor($event)"
+    ></app-person-detail-overlay>
+  }
 
-  <app-tv-detail-overlay
-    *ngIf="selectedTvShow"
-    [show]="selectedTvShow"
-    [seasonNumber]="selectedSeasonNumber"
-    (close)="closeTvShow()"
-    (selectActor)="openActorFromTv($event)"
-    (selectSeason)="openTvSeason($event)"
-    (closeSeasonDetails)="closeTvSeason()"
-    (selectTvShow)="selectTvShow($event)"
-  ></app-tv-detail-overlay>
+  @if (selectedTvShow) {
+    <app-tv-detail-overlay
+      [show]="selectedTvShow"
+      [seasonNumber]="selectedSeasonNumber"
+      (close)="closeTvShow()"
+      (selectActor)="openActorFromTv($event)"
+      (selectSeason)="openTvSeason($event)"
+      (closeSeasonDetails)="closeTvSeason()"
+      (selectTvShow)="selectTvShow($event)"
+    ></app-tv-detail-overlay>
+  }
 </div>

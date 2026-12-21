@@ -9,48 +9,72 @@
       ></app-favorite-button>
       <app-share-button entityType="tv" [entityId]="show.id"></app-share-button>
       <button class="close-btn" type="button" aria-label="Fermer" (click)="closeOverlay()">
- <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
       </button>
     </div>
 
     <!-- Bannière -->
     <div class="hero" [class.compact]="!backdropPath">
-      <img
- *ngIf="backdropPath; else noBackdrop"
- class="hero-bg"
-        [src]="'https://image.tmdb.org/t/p/w1280' + backdropPath"
-        alt=""
-      >
-      <ng-template #noBackdrop><div class="hero-bg"></div></ng-template>
+      @if (backdropPath) {
+        <img
+          class="hero-bg"
+          [src]="'https://image.tmdb.org/t/p/w1280' + backdropPath"
+          alt=""
+          >
+      } @else {
+        <div class="hero-bg"></div>
+      }
     </div>
 
     <!-- Affiche + titre + infos -->
     <header class="summary" [class.compact]="!backdropPath">
       <img
- class="poster"
+        class="poster"
         [src]="show.poster_path ? 'https://image.tmdb.org/t/p/w500' + show.poster_path : '/assets/placeholder-poster.png'"
         [alt]="show.name"
-      >
+        >
       <div class="summary-text">
         <h1 class="title">{{ details?.name || show.name }}</h1>
-        <p *ngIf="details?.tagline" class="tagline">{{ details?.tagline }}</p>
+        @if (details?.tagline) {
+          <p class="tagline">{{ details?.tagline }}</p>
+        }
         <div class="chips">
-          <span class="chip rating" *ngIf="details?.vote_average ?? show.vote_average">★ {{ (details?.vote_average ?? show.vote_average) | number:'1.1-1' }}</span>
-          <span class="chip" *ngIf="details?.first_air_date">{{ details?.first_air_date | date:'yyyy' }}</span>
-   <span class="chip" *ngIf="details?.episode_run_time?.[0]">{{ runtime() }}</span>
-   <span class="chip" *ngIf="details?.number_of_seasons">{{ details?.number_of_seasons }} saison(s)</span>
-   <span class="chip" *ngIf="details?.number_of_episodes">{{ details?.number_of_episodes }} épisode(s)</span>
-          <span class="chip" *ngIf="details?.status">{{ details?.status }}</span>
+          @if (details?.vote_average ?? show.vote_average) {
+            <span class="chip rating">★ {{ (details?.vote_average ?? show.vote_average) | number:'1.1-1' }}</span>
+          }
+          @if (details?.first_air_date) {
+            <span class="chip">{{ $safeNavigationMigration(details?.first_air_date) | date:'yyyy' }}</span>
+          }
+          @if (details?.episode_run_time?.[0]) {
+            <span class="chip">{{ runtime() }}</span>
+          }
+          @if (details?.number_of_seasons) {
+            <span class="chip">{{ details?.number_of_seasons }} saison(s)</span>
+          }
+          @if (details?.number_of_episodes) {
+            <span class="chip">{{ details?.number_of_episodes }} épisode(s)</span>
+          }
+          @if (details?.status) {
+            <span class="chip">{{ details?.status }}</span>
+          }
         </div>
- <div class="chips" *ngIf="details?.genres?.length">
-          <span class="chip genre" *ngFor="let genre of details?.genres">{{ genre.name }}</span>
-        </div>
- <p *ngIf="details?.networks?.length" class="meta-line"><strong>Diffuseur :</strong> {{ details?.networks?.[0]?.name }}</p>
+        @if (details?.genres?.length) {
+          <div class="chips">
+            @for (genre of details?.genres; track genre) {
+              <span class="chip genre">{{ genre.name }}</span>
+            }
+          </div>
+        }
+        @if (details?.networks?.length) {
+          <p class="meta-line"><strong>Diffuseur :</strong> {{ details?.networks?.[0]?.name }}</p>
+        }
       </div>
     </header>
 
     <div class="details">
-      <p *ngIf="isLoading" class="muted-text">Chargement des informations…</p>
+      @if (isLoading) {
+        <p class="muted-text">Chargement des informations…</p>
+      }
 
       <section class="section">
         <h2 class="section-title">Résumé</h2>
@@ -60,115 +84,148 @@
       <section class="section">
         <h2 class="section-title">Streaming</h2>
         <div class="providers">
-   <a *ngFor="let provider of providers" class="provider" [href]="providerLink" target="_blank" rel="noopener noreferrer">
-     <img *ngIf="provider.logo_path" [src]="'https://image.tmdb.org/t/p/w92' + provider.logo_path" [alt]="provider.provider_name">
-     {{ provider.provider_name }}
-   </a>
-   <a *ngIf="areHiddenLinksUnlocked && movixBaseUrl" class="provider" [href]="movixBaseUrl + '/tv/' + show.id" target="_blank" rel="noopener noreferrer">
-     <img [src]="movixBaseUrl + '/movix.png'" alt="Movix">
-     Movix
-          </a>
-   <a *ngIf="areHiddenLinksUnlocked" class="provider" [href]="webflixBaseUrl + '/tmdb/series/' + show.id" target="_blank" rel="noopener noreferrer">
-     <img [src]="webflixBaseUrl + '/Webflix.png'" alt="Webflix">
-     Webflix
-          </a>
-   <a *ngIf="areHiddenLinksUnlocked && moviezFrAvailable" class="provider" [href]="moviezFrUrl" target="_blank" rel="noopener noreferrer">
-     <span class="provider-emoji" aria-hidden="true">⚡</span>
-     Moviez FR
-   </a>
-   <a *ngIf="areHiddenLinksUnlocked && moviezEnAvailable" class="provider" [href]="moviezEnUrl" target="_blank" rel="noopener noreferrer">
-     <span class="provider-emoji" aria-hidden="true">⚡</span>
-     Moviez EN
-   </a>
+          @for (provider of providers; track provider) {
+            <a class="provider" [href]="providerLink" target="_blank" rel="noopener noreferrer">
+              @if (provider.logo_path) {
+                <img [src]="'https://image.tmdb.org/t/p/w92' + provider.logo_path" [alt]="provider.provider_name">
+              }
+              {{ provider.provider_name }}
+            </a>
+          }
+          @if (areHiddenLinksUnlocked && movixBaseUrl) {
+            <a class="provider" [href]="movixBaseUrl + '/tv/' + show.id" target="_blank" rel="noopener noreferrer">
+              <img [src]="movixBaseUrl + '/movix.png'" alt="Movix">
+              Movix
+            </a>
+          }
+          @if (areHiddenLinksUnlocked) {
+            <a class="provider" [href]="webflixBaseUrl + '/tmdb/series/' + show.id" target="_blank" rel="noopener noreferrer">
+              <img [src]="webflixBaseUrl + '/Webflix.png'" alt="Webflix">
+              Webflix
+            </a>
+          }
+          @if (areHiddenLinksUnlocked && moviezFrAvailable) {
+            <a class="provider" [href]="moviezFrUrl" target="_blank" rel="noopener noreferrer">
+              <span class="provider-emoji" aria-hidden="true">⚡</span>
+              Moviez FR
+            </a>
+          }
+          @if (areHiddenLinksUnlocked && moviezEnAvailable) {
+            <a class="provider" [href]="moviezEnUrl" target="_blank" rel="noopener noreferrer">
+              <span class="provider-emoji" aria-hidden="true">⚡</span>
+              Moviez EN
+            </a>
+          }
         </div>
       </section>
 
-      <section *ngIf="trailerUrl" class="section">
- <h2 class="section-title">Bande-annonce</h2>
- <div class="trailer">
-   <iframe
-     *ngIf="trailerPlaying; else trailerPoster"
-     [src]="trailerUrl"
-     title="Bande-annonce de la série"
-     allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-     allowfullscreen
-          ></iframe>
-          <ng-template #trailerPoster>
-     <img *ngIf="backdropPath" class="trailer-thumb" [src]="'https://image.tmdb.org/t/p/w780' + backdropPath" alt="">
-            <button class="trailer-play" type="button" aria-label="Lire la bande-annonce" (click)="trailerPlaying = true">
-<span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg></span>
-     </button>
-   </ng-template>
-        </div>
-      </section>
+      @if (trailerUrl) {
+        <section class="section">
+          <h2 class="section-title">Bande-annonce</h2>
+          <div class="trailer">
+            @if (trailerPlaying) {
+              <iframe
+                [src]="trailerUrl"
+                title="Bande-annonce de la série"
+                allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                allowfullscreen
+              ></iframe>
+            } @else {
+              @if (backdropPath) {
+                <img class="trailer-thumb" [src]="'https://image.tmdb.org/t/p/w780' + backdropPath" alt="">
+              }
+              <button class="trailer-play" type="button" aria-label="Lire la bande-annonce" (click)="trailerPlaying = true">
+                <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg></span>
+              </button>
+            }
+          </div>
+        </section>
+      }
 
-      <section *ngIf="details?.seasons?.length" class="section">
-        <h2 class="section-title">Saisons</h2>
- <div class="row-scroll">
-   <button
-     *ngFor="let season of details?.seasons"
-     class="season-card"
-     type="button"
-     (click)="openSeason(season)"
-     [attr.aria-label]="'Voir les détails de ' + season.name"
-          >
-            <span class="season-name">{{ season.name }}</span>
-     <span class="season-meta">{{ season.episode_count }} épisodes<ng-container *ngIf="season.air_date"> · {{ season.air_date | date:'yyyy' }}</ng-container></span>
-     <span class="season-link">Voir les épisodes →</span>
-   </button>
-        </div>
-      </section>
+      @if (details?.seasons?.length) {
+        <section class="section">
+          <h2 class="section-title">Saisons</h2>
+          <div class="row-scroll">
+            @for (season of details?.seasons; track season) {
+              <button
+                class="season-card"
+                type="button"
+                (click)="openSeason(season)"
+                [attr.aria-label]="'Voir les détails de ' + season.name"
+                >
+                <span class="season-name">{{ season.name }}</span>
+                <span class="season-meta">{{ season.episode_count }} épisodes@if (season.air_date) {
+                  · {{ season.air_date | date:'yyyy' }}
+                }</span>
+                <span class="season-link">Voir les épisodes →</span>
+              </button>
+            }
+          </div>
+        </section>
+      }
 
-      <section *ngIf="cast.length" class="section">
- <h2 class="section-title">Distribution</h2>
-        <div class="row-scroll">
-   <button
-     *ngFor="let actor of cast"
-     class="person-tile"
-     type="button"
-     (click)="openActor(actor)"
-     [attr.aria-label]="'Voir le profil de ' + actor.name"
-   >
-     <img
-class="avatar"
-       [src]="actor.profile_path ? 'https://image.tmdb.org/t/p/w185' + actor.profile_path : '/assets/placeholder-profile.png'"
-       [alt]="actor.name"
-       loading="lazy"
-     >
-     <span class="tile-name">{{ actor.name }}</span>
-     <span class="tile-sub" *ngIf="actor.character">{{ actor.character }}</span>
-          </button>
-        </div>
-      </section>
+      @if (cast.length) {
+        <section class="section">
+          <h2 class="section-title">Distribution</h2>
+          <div class="row-scroll">
+            @for (actor of cast; track actor) {
+              <button
+                class="person-tile"
+                type="button"
+                (click)="openActor(actor)"
+                [attr.aria-label]="'Voir le profil de ' + actor.name"
+                >
+                <img
+                  class="avatar"
+                  [src]="actor.profile_path ? 'https://image.tmdb.org/t/p/w185' + actor.profile_path : '/assets/placeholder-profile.png'"
+                  [alt]="actor.name"
+                  loading="lazy"
+                  >
+                <span class="tile-name">{{ actor.name }}</span>
+                @if (actor.character) {
+                  <span class="tile-sub">{{ actor.character }}</span>
+                }
+              </button>
+            }
+          </div>
+        </section>
+      }
 
-      <section *ngIf="recommendations.length" class="section" aria-label="Séries similaires">
- <h2 class="section-title">Séries similaires</h2>
-        <div class="row-scroll">
-   <button
-     *ngFor="let recommendation of recommendations"
-            class="poster-tile recommendation"
-     type="button"
-     (click)="selectTvShow.emit(recommendation)"
-     [attr.aria-label]="'Voir les détails de ' + recommendation.name"
-          >
-            <img
-       class="tile-poster"
-[src]="recommendation.poster_path ? 'https://image.tmdb.org/t/p/w342' + recommendation.poster_path : '/assets/placeholder-poster.png'"
-       [alt]="recommendation.name"
-       loading="lazy"
-     >
-     <span class="tile-name">{{ recommendation.name }}</span>
-            <span class="tile-sub">
-       {{ releaseYear(recommendation.first_air_date) }}
-       <ng-container *ngIf="recommendation.vote_average > 0"> · ★ {{ recommendation.vote_average | number:'1.1-1' }}</ng-container>
-            </span>
-          </button>
-        </div>
-      </section>
+      @if (recommendations.length) {
+        <section class="section" aria-label="Séries similaires">
+          <h2 class="section-title">Séries similaires</h2>
+          <div class="row-scroll">
+            @for (recommendation of recommendations; track recommendation) {
+              <button
+                class="poster-tile recommendation"
+                type="button"
+                (click)="selectTvShow.emit(recommendation)"
+                [attr.aria-label]="'Voir les détails de ' + recommendation.name"
+                >
+                <img
+                  class="tile-poster"
+                  [src]="recommendation.poster_path ? 'https://image.tmdb.org/t/p/w342' + recommendation.poster_path : '/assets/placeholder-poster.png'"
+                  [alt]="recommendation.name"
+                  loading="lazy"
+                  >
+                <span class="tile-name">{{ recommendation.name }}</span>
+                <span class="tile-sub">
+                  {{ releaseYear(recommendation.first_air_date) }}
+                  @if (recommendation.vote_average > 0) {
+                    · ★ {{ recommendation.vote_average | number:'1.1-1' }}
+                  }
+                </span>
+              </button>
+            }
+          </div>
+        </section>
+      }
 
       <app-reviews-section kind="tv" [mediaId]="show.id" [originalLanguage]="show.original_language"></app-reviews-section>
     </div>
   </article>
 
-  <app-tv-season-detail-overlay *ngIf="selectedSeason" [tvId]="show.id" [showName]="details?.name || show.name" [season]="selectedSeason" [seriesCastIds]="castIds" (close)="closeSeason()" (selectActor)="openActorFromSeason($event)"></app-tv-season-detail-overlay>
+  @if (selectedSeason) {
+    <app-tv-season-detail-overlay [tvId]="show.id" [showName]="details?.name || show.name" [season]="selectedSeason" [seriesCastIds]="castIds" (close)="closeSeason()" (selectActor)="openActorFromSeason($event)"></app-tv-season-detail-overlay>
+  }
 </div>

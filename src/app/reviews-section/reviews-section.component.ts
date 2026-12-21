@@ -1,4 +1,4 @@
-import { Component, Input, OnChanges, OnDestroy, SimpleChanges, inject } from '@angular/core';
+import { Component, Input, OnChanges, OnDestroy, SimpleChanges, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { SafeHtml } from '@angular/platform-browser';
 import { Observable, Subscription } from 'rxjs';
@@ -26,6 +26,7 @@ type TranslationStatus = 'loading' | 'done' | 'error';
     standalone: true,
     imports: [CommonModule],
     templateUrl: './reviews-section.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrls: ['../overlay.shared.css', './reviews-section.component.css'],
 })
 export class ReviewsSectionComponent implements OnChanges, OnDestroy {

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
 import { from, Subscription } from 'rxjs';
 import { map, mergeMap } from 'rxjs/operators';
 import { ApiCallService, CastMember, TvEpisode, TvSeasonDetails, TvSeasonSummary } from '../api-call.service';
@@ -16,6 +16,7 @@ const MOVIEZ_CHECK_CONCURRENCY = 4;
     standalone: true,
     imports: [CommonModule, DialogA11yDirective],
     templateUrl: './tv-season-detail-overlay.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrls: ['../overlay.shared.css', './tv-season-detail-overlay.component.css'],
 })
 export class TvSeasonDetailOverlayComponent implements OnChanges, OnDestroy {
