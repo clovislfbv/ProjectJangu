@@ -114,23 +114,29 @@ export class MovieDetailOverlayComponent implements OnChanges, OnInit, OnDestroy
         }
     }
 
+    /** Liens Moviez, vides tant que la langue n'est pas confirmée disponible. */
     moviezFrUrl = '';
-    moviezEnUrl = '';
-    moviezFrAvailable = false;
-    moviezEnAvailable = false;
+    moviezAltUrl = '';
+    /** Langue du second bouton Moviez : VOSTFR, EN ou VO. */
+    moviezAltLabel = '';
 
     private checkMoviezAvailability(movieId: number): void {
- this.moviezFrAvailable = false;
- this.moviezEnAvailable = false;
+        this.moviezFrUrl = '';
+ this.moviezAltUrl = '';
+        this.moviezAltLabel = '';
         if (!this.areHiddenLinksUnlocked) return;
 
-        this.moviezFrUrl = `https://api.moviez.ac/${movieId}?lang=vf`;
-        this.moviezEnUrl = `https://api.moviez.ac/${movieId}?lang=en`;
-        this.apiCall.checkMoviezAvailability(this.moviezFrUrl).subscribe(available => {
-     if (this.movie?.id === movieId) this.moviezFrAvailable = available;
- });
- this.apiCall.checkMoviezAvailability(this.moviezEnUrl).subscribe(available => {
-     if (this.movie?.id === movieId) this.moviezEnAvailable = available;
+        this.apiCall.getMoviezMovieLanguages(movieId).subscribe(languages => {
+     if (this.movie?.id !== movieId) return;
+
+     const urlFor = (lang: string) => `https://api.moviez.ac/${movieId}?lang=${lang}&autoplay=1`;
+     if (languages.includes('vf')) this.moviezFrUrl = urlFor('vf');
+
+     const altLang = ['vostfr', 'en', 'vo'].find(lang => languages.includes(lang));
+     if (altLang) {
+  this.moviezAltUrl = urlFor(altLang);
+  this.moviezAltLabel = altLang.toUpperCase();
+     }
         });
     }
 

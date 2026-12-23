@@ -340,6 +340,19 @@ export class ApiCallService {
         );
     }
 
+    /** Langues Moviez disponibles pour un film (« vf », « vostfr »…), liste vide si indisponible ou en erreur. */
+    getMoviezMovieLanguages(movieId: number): Observable<string[]> {
+        return this.http.get<{ available: boolean; detectedType?: string; languages?: string[] }>(
+     `https://api.moviez.ac/api/check/${movieId}`,
+        ).pipe(
+     // Un même identifiant TMDB peut désigner un film et une série : on ne garde que les films.
+     map(result => result.available && result.detectedType === 'movie'
+         ? (result.languages ?? []).map(lang => lang.toLowerCase())
+  : []),
+     catchError(() => of([])),
+ );
+    }
+
     private watchmodeSourceMetaCache?: Record<number, WatchmodeSourceMeta>;
 
     private hasEroticKeywords(movieId: number): Observable<boolean> {

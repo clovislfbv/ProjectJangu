@@ -90,7 +90,7 @@
           <span>Webflix</span>
       </a>
       <a
-   *ngIf="areHiddenLinksUnlocked && moviezFrAvailable"
+   *ngIf="areHiddenLinksUnlocked && moviezFrUrl"
           class="provider provider-pill"
           [href]="moviezFrUrl"
    target="_blank"
@@ -100,14 +100,14 @@
    <span>Moviez FR</span>
       </a>
       <a
-   *ngIf="areHiddenLinksUnlocked && moviezEnAvailable"
+   *ngIf="areHiddenLinksUnlocked && moviezAltUrl"
    class="provider provider-pill"
-          [href]="moviezEnUrl"
+          [href]="moviezAltUrl"
    target="_blank"
    rel="noopener noreferrer"
       >
    <span class="provider-emoji" aria-hidden="true">⚡</span>
-   <span>Moviez EN</span>
+   <span>Moviez {{ moviezAltLabel }}</span>
       </a>
          </div>
   <ng-template #noProviders>
