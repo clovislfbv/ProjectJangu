@@ -27,7 +27,7 @@ interface MovieListCriteria {
     country: string;
 }
 
-type MovieListView = 'now-playing' | 'popular' | 'upcoming' | 'popular-tv' | 'recent-episodes-tv' | 'on-the-air-tv';
+export type MovieListView = 'now-playing' | 'popular' | 'upcoming' | 'popular-tv' | 'recent-episodes-tv' | 'on-the-air-tv';
 
 const TV_VIEWS: ReadonlySet<MovieListView> = new Set<MovieListView>(['popular-tv', 'recent-episodes-tv', 'on-the-air-tv']);
 
@@ -53,6 +53,8 @@ const TV_VIEW_ERRORS: Partial<Record<MovieListView, string>> = {
 export class MovieListComponent implements OnInit, AfterViewInit, OnDestroy {
     /** Masque la grille et les résultats d'acteurs (autre page affichée) sans masquer les fiches. */
     @Input() catalogHidden = false;
+    /** Liste chargée à l'ouverture de l'application (lue une seule fois). */
+    @Input() initialView: MovieListView = 'now-playing';
     @ViewChild('scrollSentinel') scrollSentinel?: ElementRef<HTMLElement>;
     movies: Movie[] = [];
     selectedMovie: Movie | null = null;
@@ -192,6 +194,8 @@ export class MovieListComponent implements OnInit, AfterViewInit, OnDestroy {
                 error: () => this.closeMovie(),
             });
         });
+        this.currentView = this.initialView;
+ this.activeMediaType = TV_VIEWS.has(this.initialView) ? 'tv' : 'movie';
         this.resetAndLoad();
     }
 

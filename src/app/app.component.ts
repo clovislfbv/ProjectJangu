@@ -1,7 +1,8 @@
 import { Component, ElementRef, HostListener, NgZone, OnDestroy, ViewChild, ChangeDetectionStrategy } from '@angular/core';
+import { Location } from '@angular/common';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
-import { MovieListComponent } from './movie-list/movie-list.component';
+import { MovieListComponent, MovieListView } from './movie-list/movie-list.component';
 import { SearchBarComponent } from './search-bar/search-bar.component';
 import { ENHANCED_EXPERIENCE_STORAGE_KEY, hasEnhancedExperienceEnabled } from './user-preferences';
 import { FeedbackComponent } from './feedback/feedback.component';
@@ -19,6 +20,28 @@ type CatalogMenuItemId =
     | 'on-the-air-tv';
 
 type MenuItemId = CatalogMenuItemId | 'favorites' | 'feedback';
+
+const DEFAULT_CATALOG_ITEM: CatalogMenuItemId = 'now-playing';
+
+/** Vue de la liste correspondant à chaque entrée du menu. Les clés sont aussi les valeurs de `?list=`. */
+const CATALOG_VIEWS: Record<CatalogMenuItemId, MovieListView> = {
+    'now-playing': 'now-playing',
+    'popular-movies': 'popular',
+    'upcoming-movies': 'upcoming',
+    'popular-tv': 'popular-tv',
+    'recent-episodes-tv': 'recent-episodes-tv',
+    'on-the-air-tv': 'on-the-air-tv',
+};
+
+/** Liste demandée par l'URL ; « À l'affiche » si elle est absente ou inconnue. */
+function catalogItemFromUrl(params: ParamMap): CatalogMenuItemId {
+    const id = params.get('list');
+    return id && Object.hasOwn(CATALOG_VIEWS, id) ? (id as CatalogMenuItemId) : DEFAULT_CATALOG_ITEM;
+}
+
+function mediaTypeOf(id: CatalogMenuItemId): 'movie' | 'tv' {
+    return id.endsWith('-tv') ? 'tv' : 'movie';
+}
 
 interface MenuItem {
     id: MenuItemId;
@@ -90,7 +113,9 @@ export class AppComponent implements OnDestroy {
     activeView: 'catalog' | 'feedback' | 'favorites' = 'catalog';
     readonly menuSections = MENU_SECTIONS;
     /** Dernière liste du catalogue choisie dans le menu (reste surlignée au retour des favoris). */
-    private activeCatalogItem: CatalogMenuItemId = 'now-playing';
+    private activeCatalogItem: CatalogMenuItemId = DEFAULT_CATALOG_ITEM;
+    /** Première liste à charger : celle de l'URL, pour rester dessus après une actualisation. */
+    readonly initialListView: MovieListView;
     /** Rubrique dont le menu déroulant est ouvert dans la barre ordinateur. */
     openNavSection: string | null = null;
 
@@ -109,8 +134,15 @@ export class AppComponent implements OnDestroy {
         private router: Router,
  zone: NgZone,
         movixUrl: MovixUrlService,
-        webflixUrl: WebflixUrlService,
+               webflixUrl: WebflixUrlService,
+        location: Location,
     ) {
+ // Lue directement dans l'adresse : le routeur ne la fournit qu'après le premier affichage,
+        // ce qui chargerait « À l'affiche » pour rien avant la bonne liste.
+        this.activeCatalogItem = catalogItemFromUrl(this.router.parseUrl(location.path()).queryParamMap);
+        this.activeMediaType = mediaTypeOf(this.activeCatalogItem);
+        this.initialListView = CATALOG_VIEWS[this.activeCatalogItem];
+
         // La page « Mes favoris » vit dans l'URL (`?view=favorites`), comme les fiches : le bouton
  // retour, la fermeture d'une fiche et l'actualisation de la page (pull to refresh)
         // retombent ainsi toujours sur les favoris.
@@ -121,10 +153,11 @@ export class AppComponent implements OnDestroy {
 
         this.viewSubscription = this.route.queryParamMap.subscribe((params) => {
      this.trackOverlay(params);
+     this.syncListWithUrl(params);
      if (params.get('view') === 'favorites') {
-         this.switchView('favorites');
+         this.switchView('favorites', true);
      } else if (this.activeView === 'favorites') {
-  this.switchView('catalog');
+  this.switchView('catalog', true);
      }
         });
 
@@ -254,34 +287,39 @@ export class AppComponent implements OnDestroy {
         if (id === 'feedback') return this.showFeedback();
 
         this.activeCatalogItem = id;
+        this.selectMediaType(mediaTypeOf(id));
+        this.loadList(id);
+        this.closeMenu();
+    }
+
+    private loadList(id: CatalogMenuItemId): void {
         const list = this.movieList;
         switch (id) {
-            case 'now-playing':
-                this.selectMediaType('movie');
-                list?.showNowPlayingMovies();
-                break;
-            case 'popular-movies':
-                this.selectMediaType('movie');
-                list?.showPopularMovies();
-                break;
-            case 'upcoming-movies':
-                this.selectMediaType('movie');
-                list?.showUpcomingMovies();
-                break;
-            case 'popular-tv':
-                this.selectMediaType('tv');
-                list?.showPopularTvShows();
-                break;
-            case 'recent-episodes-tv':
-                this.selectMediaType('tv');
-                list?.showRecentEpisodesTvShows();
-                break;
-            case 'on-the-air-tv':
-                this.selectMediaType('tv');
-                list?.showOnTheAirTvShows();
-                break;
+     case 'now-playing':
+         return list?.showNowPlayingMovies();
+     case 'popular-movies':
+         return list?.showPopularMovies();
+     case 'upcoming-movies':
+  return list?.showUpcomingMovies();
+     case 'popular-tv':
+  return list?.showPopularTvShows();
+     case 'recent-episodes-tv':
+         return list?.showRecentEpisodesTvShows();
+     case 'on-the-air-tv':
+         return list?.showOnTheAirTvShows();
         }
-        this.closeMenu();
+    }
+
+    /** Boutons précédent / suivant du navigateur : affiche la liste indiquée par l'URL. */
+    private syncListWithUrl(params: ParamMap): void {
+        // Avant la fin de la première navigation, la liste vient déjà de l'URL (voir le constructeur).
+        if (!this.router.navigated) return;
+
+ const id = catalogItemFromUrl(params);
+        if (id === this.activeCatalogItem) return;
+        this.activeCatalogItem = id;
+        this.activeMediaType = mediaTypeOf(id);
+        this.loadList(id);
     }
 
     selectMediaType(type: 'movie' | 'tv'): void {
@@ -304,23 +342,29 @@ export class AppComponent implements OnDestroy {
     }
 
     /**
-     * Change de page et garde l'URL cohérente : `view=favorites` pour les favoris, rien pour les
-     * autres pages. Sans cela, ce paramètre resterait dans l'URL (via `queryParamsHandling: 'merge'`)
-     * et ramènerait aux favoris à la prochaine navigation.
+     * Change de page et garde l'URL cohérente, pour retrouver le même écran après une actualisation :
+     * `view=favorites` pour les favoris, `list=…` pour la liste du catalogue (absent pour
+     * « À l'affiche »). Un paramètre périmé resterait sinon dans l'URL (`queryParamsHandling: 'merge'`).
      */
     private setView(view: 'catalog' | 'feedback' | 'favorites'): void {
         this.switchView(view);
+ this.scrollToTop();
 
         const urlView = view === 'favorites' ? 'favorites' : null;
- if (this.route.snapshot.queryParamMap.get('view') === urlView) return;
+        const urlList = this.activeCatalogItem === DEFAULT_CATALOG_ITEM ? null : this.activeCatalogItem;
+        const current = this.route.snapshot.queryParamMap;
+ const sameView = current.get('view') === urlView;
+        if (sameView && current.get('list') === urlList) return;
 
-        // Les fiches ouvertes appartiennent à la page quittée : on les ferme avec elle.
-        const queryParams: Record<string, string | null> = { view: urlView };
- if (urlView) Object.assign(queryParams, { movie: null, tv: null, actor: null, season: null });
+ // Les fiches ouvertes appartiennent à la page quittée : on les ferme avec elle.
+ const queryParams: Record<string, string | null> = { view: urlView, list: urlList };
+        if (urlView) Object.assign(queryParams, { movie: null, tv: null, actor: null, season: null });
         void this.router.navigate([], {
      relativeTo: this.route,
      queryParams,
      queryParamsHandling: 'merge',
+            // D'une liste à l'autre, le bouton retour garde son comportement : pas d'étape en plus.
+     replaceUrl: sameView,
         });
     }
 
@@ -354,18 +398,27 @@ export class AppComponent implements OnDestroy {
     }
 
     /**
-     * Affiche une autre page en conservant la position de défilement de chacune. Une page masquée
-     * (`display: none`) fait retomber le défilement à 0 : sans cela, revenir au catalogue depuis les
-     * favoris ou les avis ramenait tout en haut de la liste.
+     * Affiche une autre page. `restoreScroll` rétablit la position qu'elle avait : réservé aux
+     * boutons précédent / suivant du navigateur. Un choix dans le menu repart du haut (voir `setView`).
      */
-    private switchView(view: 'catalog' | 'feedback' | 'favorites'): void {
+    private switchView(view: 'catalog' | 'feedback' | 'favorites', restoreScroll = false): void {
  if (this.activeView === view) return;
 
  this.scrollPositions[this.activeView] = this.getScrollTop();
  this.activeView = view;
+        if (!restoreScroll) return;
+
         const target = this.scrollPositions[view] ?? 0;
- // On attend que la nouvelle page soit affichée avant de rétablir la position.
-        setTimeout(() => this.setScrollTop(target));
+        // On attend que la nouvelle page soit affichée avant de rétablir la position.
+ setTimeout(() => this.setScrollTop(target));
+    }
+
+    /** Changement d'écran (y compris d'une liste à l'autre, dans la même page) : on repart du haut. */
+    private scrollToTop(): void {
+ this.scrollBeforeOverlay = 0;
+        this.setScrollTop(0);
+ // À nouveau une fois le nouvel écran affiché, sa hauteur pouvant être différente.
+ setTimeout(() => this.setScrollTop(0));
     }
 
     // Selon la mise en page, le défilement porte sur la fenêtre, <html> ou <body> : on gère les trois.

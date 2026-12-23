@@ -1,11 +1,15 @@
 import { TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
+import { Location } from '@angular/common';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter, Router } from '@angular/router';
 import { AppComponent } from './app.component';
 
 describe('AppComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [AppComponent],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
   });
 
@@ -252,5 +256,129 @@ describe('AppComponent', () => {
     expect(localStorage.setItem).toHaveBeenCalledWith('projectJanguHiddenLinksUnlocked', 'true');
     expect(app.areHiddenLinksUnlocked).toBeTrue();
     expect(app.activeView).toBe('feedback');
+  });
+
+  describe('list shown after a page reload', () => {
+    const shownList = (app: AppComponent) => (app as any).movieList.currentView;
+
+    it('should put the chosen list in the URL, except the default one', async () => {
+      const fixture = TestBed.createComponent(AppComponent);
+      const router = TestBed.inject(Router);
+      fixture.detectChanges();
+
+      fixture.componentInstance.selectMenuItem('popular-tv');
+      await fixture.whenStable();
+      expect(router.url).toContain('list=popular-tv');
+
+      fixture.componentInstance.selectMenuItem('now-playing');
+      await fixture.whenStable();
+      expect(router.url).not.toContain('list=');
+    });
+
+    it('should open the list of the URL directly', async () => {
+      TestBed.inject(Location).go('/?list=on-the-air-tv');
+      const fixture = TestBed.createComponent(AppComponent);
+      fixture.detectChanges();
+      TestBed.inject(Router).initialNavigation();
+      await fixture.whenStable();
+
+      expect(shownList(fixture.componentInstance)).toBe('on-the-air-tv');
+      expect(fixture.componentInstance.activeMediaType).toBe('tv');
+      expect(fixture.componentInstance.activeMenuItem).toBe('on-the-air-tv');
+    });
+
+    it('should fall back to the default list when the URL is unknown', () => {
+      TestBed.inject(Location).go('/?list=toString');
+      const fixture = TestBed.createComponent(AppComponent);
+      fixture.detectChanges();
+
+      expect(shownList(fixture.componentInstance)).toBe('now-playing');
+    });
+
+    it('should follow the URL on browser back', async () => {
+      const fixture = TestBed.createComponent(AppComponent);
+      const router = TestBed.inject(Router);
+      fixture.detectChanges();
+      fixture.componentInstance.selectMenuItem('popular-movies');
+      await fixture.whenStable();
+      expect(shownList(fixture.componentInstance)).toBe('popular');
+
+      await router.navigate([], { queryParams: { list: null }, queryParamsHandling: 'merge' });
+
+      expect(shownList(fixture.componentInstance)).toBe('now-playing');
+      expect(fixture.componentInstance.activeMenuItem).toBe('now-playing');
+    });
+  });
+
+  describe('scroll position', () => {
+    let spacer: HTMLElement;
+    const scrollTop = () => window.scrollY || document.documentElement.scrollTop || document.body.scrollTop;
+    const nextTask = () => new Promise(resolve => setTimeout(resolve, 50));
+
+    async function scrollDown(): Promise<void> {
+      // « instant » : le CSS du site anime sinon le défilement, et la position serait lue trop tôt.
+      const options: ScrollToOptions = { top: 500, behavior: 'instant' };
+      window.scrollTo(options);
+      if (!scrollTop()) document.body.scrollTo(options);
+      await nextTask();
+      expect(scrollTop()).toBe(500);
+    }
+
+    beforeEach(() => {
+      spacer = document.createElement('div');
+      spacer.style.height = '5000px';
+      document.body.appendChild(spacer);
+    });
+
+    afterEach(() => {
+      spacer.remove();
+      document.body.classList.remove('no-scroll');
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      document.body.scrollTo({ top: 0, behavior: 'instant' });
+    });
+
+    it('should go to the top when switching from a movie list to a TV list', async () => {
+      const fixture = TestBed.createComponent(AppComponent);
+      fixture.detectChanges();
+      await scrollDown();
+
+      fixture.componentInstance.selectMenuItem('popular-tv');
+      fixture.detectChanges();
+      await nextTask();
+
+      expect(scrollTop()).toBe(0);
+    });
+
+    it('should go to the top when opening the favorites and coming back through the menu', async () => {
+      const fixture = TestBed.createComponent(AppComponent);
+      fixture.detectChanges();
+      await scrollDown();
+
+      fixture.componentInstance.selectMenuItem('favorites');
+      fixture.detectChanges();
+      await nextTask();
+      expect(scrollTop()).toBe(0);
+
+      await scrollDown();
+      fixture.componentInstance.selectMenuItem('popular-movies');
+      fixture.detectChanges();
+      await nextTask();
+      expect(scrollTop()).toBe(0);
+    });
+
+    it('should keep the position when a detail overlay is closed', async () => {
+      const fixture = TestBed.createComponent(AppComponent);
+      const router = TestBed.inject(Router);
+      fixture.detectChanges();
+      await scrollDown();
+
+      await router.navigate([], { queryParams: { movie: 550 }, queryParamsHandling: 'merge' });
+      fixture.detectChanges();
+      await router.navigate([], { queryParams: { movie: null }, queryParamsHandling: 'merge' });
+      fixture.detectChanges();
+      await nextTask();
+
+      expect(scrollTop()).toBe(500);
+    });
   });
 });

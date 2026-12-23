@@ -152,7 +152,8 @@
     <!-- Le catalogue est masqué hors de la page « catalogue », mais le composant reste affiché :
          les fiches (film, série, acteur) doivent pouvoir s'ouvrir par-dessus les favoris. -->
     <app-movie-list
-        #movieList
+               #movieList
+        [initialView]="initialListView"
         [class.view-hidden]="activeView !== 'catalog'"
         [catalogHidden]="activeView !== 'catalog'"
     ></app-movie-list>
