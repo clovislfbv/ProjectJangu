@@ -1,5 +1,5 @@
 <div class="overlay-backdrop" (click)="closeOverlay()">
-    <div class="overlay-content" [appDialog]="movie.title || 'Détails du film'" (dialogClose)="closeOverlay()" (click)="$event.stopPropagation()">
+    <div class="overlay-content" [appDialog]="movie.title || 'Détails du film'" (dialogClose)="closeOverlay()" (appSwipeToClose)="closeOverlay()" (click)="$event.stopPropagation()">
  <div class="overlay-actions">
      <app-favorite-button
          entityType="movie"

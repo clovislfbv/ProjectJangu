@@ -1,5 +1,5 @@
 <div class="overlay-backdrop nested" (click)="close.emit()">
-  <article class="overlay-content" (click)="$event.stopPropagation()" [appDialog]="showName + ' - ' + season.name" (dialogClose)="close.emit()">
+  <article class="overlay-content" (click)="$event.stopPropagation()" [appDialog]="showName + ' - ' + season.name" (dialogClose)="close.emit()" (appSwipeToClose)="close.emit()">
     <div class="overlay-actions">
       <button class="close-btn" type="button" aria-label="Fermer les détails de la saison" (click)="close.emit()">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>

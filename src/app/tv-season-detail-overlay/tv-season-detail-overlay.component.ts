@@ -4,6 +4,7 @@ import { EMPTY, from, Subscription } from 'rxjs';
 import { map, mergeMap, switchMap } from 'rxjs/operators';
 import { ApiCallService, CastMember, TvEpisode, TvSeasonDetails, TvSeasonSummary } from '../api-call.service';
 import { DialogA11yDirective } from '../dialog-a11y.directive';
+import { SwipeToCloseDirective } from '../swipe-to-close.directive';
 import { hasEnhancedExperienceEnabled } from '../user-preferences';
 
 /** Nombre maximal de vérifications Moviez lancées en parallèle. */
@@ -12,7 +13,7 @@ const MOVIEZ_CHECK_CONCURRENCY = 4;
 @Component({
     selector: 'app-tv-season-detail-overlay',
     standalone: true,
-    imports: [CommonModule, DialogA11yDirective],
+    imports: [CommonModule, DialogA11yDirective, SwipeToCloseDirective],
     templateUrl: './tv-season-detail-overlay.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,
     styleUrls: ['../overlay.shared.css', './tv-season-detail-overlay.component.css'],

@@ -10,6 +10,7 @@ import { WebflixUrlService } from '../webflix-url';
 import { hasEnhancedExperienceEnabled } from '../user-preferences';
 import { Subscription } from 'rxjs';
 import { DialogA11yDirective } from '../dialog-a11y.directive';
+import { SwipeToCloseDirective } from '../swipe-to-close.directive';
 import { REVIEW_LABELS, ReviewLabels } from './review-labels';
 import { ReviewRendererService } from './review-renderer.service';
 
@@ -26,7 +27,7 @@ type TranslationStatus = 'loading' | 'done' | 'error';
 
 @Component({
     selector: 'app-movie-detail-overlay',
-    imports: [CommonModule, ShareButtonComponent, FavoriteButtonComponent, DialogA11yDirective],
+    imports: [CommonModule, ShareButtonComponent, FavoriteButtonComponent, DialogA11yDirective, SwipeToCloseDirective],
     standalone: true,
     templateUrl: './movie-detail-overlay.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,
