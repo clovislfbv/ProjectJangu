@@ -1,12 +1,10 @@
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
-import { from, Subscription } from 'rxjs';
-import { map, mergeMap } from 'rxjs/operators';
+import { EMPTY, from, Subscription } from 'rxjs';
+import { map, mergeMap, switchMap } from 'rxjs/operators';
 import { ApiCallService, CastMember, TvEpisode, TvSeasonDetails, TvSeasonSummary } from '../api-call.service';
 import { DialogA11yDirective } from '../dialog-a11y.directive';
 import { hasEnhancedExperienceEnabled } from '../user-preferences';
-
-type MoviezLang = 'fr' | 'vo';
 
 /** Nombre maximal de vérifications Moviez lancées en parallèle. */
 const MOVIEZ_CHECK_CONCURRENCY = 4;
@@ -30,8 +28,11 @@ export class TvSeasonDetailOverlayComponent implements OnChanges, OnDestroy {
     details: TvSeasonDetails | null = null;
     isLoading = true;
     loadError = false;
-    /** Disponibilité Moviez par épisode, clé `${numéro}-${langue}`. */
-    moviezAvailable: Record<string, boolean> = {};
+    /** Disponibilité Moviez par numéro d'épisode. */
+    moviezAvailable: Record<number, boolean> = {};
+    /** Langues Moviez de la série : VF, et langue du second bouton (vostfr, en ou vo). */
+    moviezHasVf = false;
+    moviezAltLang?: string;
     private moviezSubscription?: Subscription;
 
     get areHiddenLinksUnlocked(): boolean {
@@ -40,32 +41,40 @@ export class TvSeasonDetailOverlayComponent implements OnChanges, OnDestroy {
 
     constructor(private api: ApiCallService) {}
 
-    moviezEpisodeUrl(episode: TvEpisode, lang: MoviezLang): string {
-        const base = `https://api.moviez.ac/serie/${this.tvId}/${this.season.season_number}/${episode.episode_number}`;
-        return lang === 'vo' ? `${base}?lang=vo&autoplay=1&next=1` : `${base}?lang=vf&autoplay=1&next=1`;
+    moviezEpisodeUrl(episode: TvEpisode, lang: string): string {
+        return `https://api.moviez.ac/serie/${this.tvId}/${this.season.season_number}/${episode.episode_number}?lang=${lang}&autoplay=1&next=1`;
     }
 
-    isMoviezAvailable(episode: TvEpisode, lang: MoviezLang): boolean {
-        return this.moviezAvailable[`${episode.episode_number}-${lang}`] === true;
+    isMoviezAvailable(episode: TvEpisode): boolean {
+        return this.moviezAvailable[episode.episode_number] === true;
     }
 
     private checkMoviezEpisodes(details: TvSeasonDetails): void {
         this.moviezSubscription?.unsubscribe();
         this.moviezAvailable = {};
+        this.moviezHasVf = false;
+        this.moviezAltLang = undefined;
         if (!this.areHiddenLinksUnlocked) return;
 
- const checks = details.episodes.flatMap(episode =>
-     (['fr', 'vo'] as MoviezLang[]).map(lang => ({ episode, lang })),
-        );
-        this.moviezSubscription = from(checks).pipe(
-     mergeMap(({ episode, lang }) =>
-         this.api.checkMoviezAvailability(this.moviezEpisodeUrl(episode, lang)).pipe(
-      map(available => ({ key: `${episode.episode_number}-${lang}`, available })),
-  ),
-  MOVIEZ_CHECK_CONCURRENCY,
-     ),
-        ).subscribe(({ key, available }) => {
-     this.moviezAvailable = { ...this.moviezAvailable, [key]: available };
+ this.moviezSubscription = this.api.getMoviezSeriesLanguages(this.tvId).pipe(
+            switchMap(languages => {
+         this.moviezHasVf = languages.includes('vf');
+         this.moviezAltLang = this.api.pickMoviezAltLanguage(languages);
+  const checkedLang = this.moviezHasVf ? 'vf' : this.moviezAltLang;
+  if (!checkedLang) return EMPTY;
+
+         // La page répond 404 si l'épisode n'existe pas, quelle que soit la langue.
+         return from(details.episodes).pipe(
+      mergeMap(episode =>
+   this.api.checkMoviezAvailability(this.moviezEpisodeUrl(episode, checkedLang)).pipe(
+       map(available => ({ episodeNumber: episode.episode_number, available })),
+          ),
+          MOVIEZ_CHECK_CONCURRENCY,
+      ),
+  );
+     }),
+        ).subscribe(({ episodeNumber, available }) => {
+     this.moviezAvailable = { ...this.moviezAvailable, [episodeNumber]: available };
         });
     }
 

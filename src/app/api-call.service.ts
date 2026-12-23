@@ -353,6 +353,28 @@ export class ApiCallService {
  );
     }
 
+    /**
+     * Langues Moviez disponibles pour une série, liste vide si indisponible ou en erreur.
+     * L'API ne vérifie que l'identifiant : si un film porte le même, elle décrit le film. Les langues
+     * de la série sont alors inconnues et on propose VF et VO sans confirmation.
+     */
+    getMoviezSeriesLanguages(tvId: number): Observable<string[]> {
+ return this.http.get<{ available: boolean; detectedType?: string; languages?: string[] }>(
+            `https://api.moviez.ac/api/check/${tvId}`,
+        ).pipe(
+     map(result => {
+  if (result.detectedType === 'movie') return ['vf', 'vo'];
+         return result.available ? (result.languages ?? []).map(lang => lang.toLowerCase()) : [];
+     }),
+     catchError(() => of([])),
+        );
+    }
+
+    /** Langue du second bouton Moviez, par ordre de préférence. */
+    pickMoviezAltLanguage(languages: string[]): string | undefined {
+        return ['vostfr', 'en', 'vo'].find(lang => languages.includes(lang));
+    }
+
     private watchmodeSourceMetaCache?: Record<number, WatchmodeSourceMeta>;
 
     private hasEroticKeywords(movieId: number): Observable<boolean> {

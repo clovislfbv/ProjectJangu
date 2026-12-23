@@ -104,16 +104,16 @@
               Webflix
             </a>
           }
-          @if (areHiddenLinksUnlocked && moviezFrAvailable) {
+          @if (areHiddenLinksUnlocked && moviezFrUrl) {
             <a class="provider" [href]="moviezFrUrl" target="_blank" rel="noopener noreferrer">
               <span class="provider-emoji" aria-hidden="true">⚡</span>
               Moviez FR
             </a>
           }
-          @if (areHiddenLinksUnlocked && moviezEnAvailable) {
-            <a class="provider" [href]="moviezEnUrl" target="_blank" rel="noopener noreferrer">
+          @if (areHiddenLinksUnlocked && moviezAltUrl) {
+            <a class="provider" [href]="moviezAltUrl" target="_blank" rel="noopener noreferrer">
               <span class="provider-emoji" aria-hidden="true">⚡</span>
-              Moviez EN
+              Moviez {{ moviezAltLabel }}
             </a>
           }
         </div>

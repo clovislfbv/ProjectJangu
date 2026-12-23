@@ -62,18 +62,18 @@
                     </div>
                   }
                   <p class="episode-overview">{{ episode.overview || 'Aucun résumé disponible.' }}</p>
-                  @if (areHiddenLinksUnlocked && (isMoviezAvailable(episode, 'fr') || isMoviezAvailable(episode, 'vo'))) {
+                  @if (areHiddenLinksUnlocked && isMoviezAvailable(episode)) {
                     <div class="episode-links">
-                      @if (isMoviezAvailable(episode, 'fr')) {
-                        <a class="provider" [href]="moviezEpisodeUrl(episode, 'fr')" target="_blank" rel="noopener noreferrer">
+                      @if (moviezHasVf) {
+                        <a class="provider" [href]="moviezEpisodeUrl(episode, 'vf')" target="_blank" rel="noopener noreferrer">
                           <span class="provider-emoji" aria-hidden="true">⚡</span>
                           Moviez FR
                         </a>
                       }
-                      @if (isMoviezAvailable(episode, 'vo')) {
-                        <a class="provider" [href]="moviezEpisodeUrl(episode, 'vo')" target="_blank" rel="noopener noreferrer">
+                      @if (moviezAltLang) {
+                        <a class="provider" [href]="moviezEpisodeUrl(episode, moviezAltLang)" target="_blank" rel="noopener noreferrer">
                           <span class="provider-emoji" aria-hidden="true">⚡</span>
-                          Moviez EN
+                          Moviez {{ moviezAltLang.toUpperCase() }}
                         </a>
                       }
                     </div>

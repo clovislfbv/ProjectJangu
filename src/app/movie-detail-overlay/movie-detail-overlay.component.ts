@@ -132,7 +132,7 @@ export class MovieDetailOverlayComponent implements OnChanges, OnInit, OnDestroy
      const urlFor = (lang: string) => `https://api.moviez.ac/${movieId}?lang=${lang}&autoplay=1`;
      if (languages.includes('vf')) this.moviezFrUrl = urlFor('vf');
 
-     const altLang = ['vostfr', 'en', 'vo'].find(lang => languages.includes(lang));
+     const altLang = this.apiCall.pickMoviezAltLanguage(languages);
      if (altLang) {
   this.moviezAltUrl = urlFor(altLang);
   this.moviezAltLabel = altLang.toUpperCase();

@@ -91,23 +91,34 @@ export class TvDetailOverlayComponent implements OnChanges, OnDestroy {
         this.checkMoviezAvailability(this.show.id);
     }
 
+    /** Liens Moviez, vides tant que la disponibilité n'est pas confirmée. */
     moviezFrUrl = '';
-    moviezEnUrl = '';
-    moviezFrAvailable = false;
-    moviezEnAvailable = false;
+    moviezAltUrl = '';
+    /** Langue du second bouton Moviez : VOSTFR, EN ou VO. */
+    moviezAltLabel = '';
 
     private checkMoviezAvailability(tvId: number): void {
-        this.moviezFrAvailable = false;
-        this.moviezEnAvailable = false;
+ this.moviezFrUrl = '';
+        this.moviezAltUrl = '';
+        this.moviezAltLabel = '';
         if (!this.areHiddenLinksUnlocked) return;
 
-        this.moviezFrUrl = `https://api.moviez.ac/serie/${tvId}/1/1?lang=vf&autoplay=1&next=1`;
-        this.moviezEnUrl = `https://api.moviez.ac/serie/${tvId}/1/1?lang=vo&autoplay=1&next=1`;
- this.api.checkMoviezAvailability(this.moviezFrUrl).subscribe(available => {
-            if (this.show?.id === tvId) this.moviezFrAvailable = available;
-        });
- this.api.checkMoviezAvailability(this.moviezEnUrl).subscribe(available => {
-            if (this.show?.id === tvId) this.moviezEnAvailable = available;
+ const urlFor = (lang: string) => `https://api.moviez.ac/serie/${tvId}/1/1?lang=${lang}&autoplay=1&next=1`;
+        this.api.getMoviezSeriesLanguages(tvId).subscribe(languages => {
+     const hasVf = languages.includes('vf');
+     const altLang = this.api.pickMoviezAltLanguage(languages);
+     const checkedLang = hasVf ? 'vf' : altLang;
+     if (this.show?.id !== tvId || !checkedLang) return;
+
+     // La page répond 404 si l'épisode n'existe pas, quelle que soit la langue.
+     this.api.checkMoviezAvailability(urlFor(checkedLang)).subscribe(available => {
+         if (this.show?.id !== tvId || !available) return;
+  if (hasVf) this.moviezFrUrl = urlFor('vf');
+  if (altLang) {
+      this.moviezAltUrl = urlFor(altLang);
+      this.moviezAltLabel = altLang.toUpperCase();
+  }
+     });
         });
     }
 
